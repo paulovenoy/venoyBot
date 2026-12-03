@@ -1,0 +1,796 @@
+/**
+ * Direcionador
+ * de comandos.
+ *
+ * @author Paulo Venoy / Venoy Studio
+ */
+import { BOT_EMOJI, BOT_LID, ONLY_GROUP_ID } from "../config.js";
+import {
+  DangerError,
+  InvalidParameterError,
+  WarningError,
+} from "../errors/index.js";
+import {
+  checkPermission,
+  hasTypeAndCommand,
+  isAdmin,
+  isBotOwner,
+  isInviteLink,
+  verifyPrefix,
+} from "../middlewares/index.js";
+import {
+  buildHeavyCommandMessage,
+  buildNightModeMessage,
+  checkChatAccess,
+  getEffectiveVipLevel,
+  getPendingGroupSetupForUser,
+  getRequiredVipLevelForCommand,
+  getVipPlansCatalog,
+  isFreeGroupCommand,
+  isNightAllowedCommand,
+  isNightRestrictionActive,
+  isStickerOrMediaCommand,
+  isVipGroup,
+  isVipUser,
+  resolveAndRegisterGroupInvite,
+  sendPrivateVipOfferWithPix,
+  shouldSendRestrictionNotice,
+  shouldSendVipMessage,
+  STICKER_RESTRICTED_MESSAGE,
+  VIP_DONATION_MESSAGE,
+} from "../services/access-control.js";
+import { processAutoSticker } from "../services/sticker.js";
+import { registerMediaBatch, getActiveMediaBatch } from "../services/media-batch.js";
+import { recordCommandUsage } from "../services/economy.js";
+import { askVenoyAI } from "../services/venoy-ai.js";
+import { processGroupChatter } from "../services/group-chatter.js";
+import { getActiveTargetGroupForUser } from "../services/group-admin-bridge.js";
+import { menuMessage, quickWelcomeMenu } from "../menu.js";
+import { badMacHandler } from "./badMacHandler.js";
+import {
+  containsBadWordForGroup,
+  getAutoResponderResponse,
+  getOnlyChatId,
+  getPrefix,
+  isActiveAntiLinkGroup,
+  isActiveAutoResponderGroup,
+  isActiveAutoStickerGroup,
+  isActiveBadWordsGroup,
+  isActiveGroup,
+  isActiveOnlyAdmins,
+  isBlockStickersGroup,
+  muteMember,
+} from "./database.js";
+import { addWarn, getWarnLimit } from "./warnSystem.js";
+import { findCommandImport, formatSecondsToMinutesAndSeconds, matchesOnlyChat } from "./index.js";
+import { errorLog, infoLog, successLog, warningLog } from "./logger.js";
+import {
+  applyUserCooldown,
+  checkUserCooldown,
+  enqueueCommand,
+  isTestEnvironment,
+} from "../services/command-queue.js";
+import { getBotBootTimestamp } from "../middlewares/onMesssagesUpsert.js";
+
+/**
+ * @param {CommandHandleProps} paramsHandler
+ * @param {number} startProcess
+ */
+export async function dynamicCommand(paramsHandler, startProcess) {
+  let {
+    commandName,
+    fullMessage,
+    prefix,
+    remoteJid,
+    sendErrorReply,
+    sendReact,
+    sendReply,
+    sendWarningReply,
+    sendSuccessReply,
+    sendWaitReply,
+    sendSuccessReact,
+    sendWaitReact,
+    sendErrorReact,
+    sendWarningReact,
+    socket,
+    userLid,
+    userAlt,
+    userPhone,
+    fromMe,
+    webMessage,
+  } = paramsHandler;
+
+  // 🛡️ Ignora mensagens com mais de 15 minutos para impedir execução de histórico antigo offline
+  const msgTimestamp = Number(
+    webMessage?.messageTimestamp?.low || webMessage?.messageTimestamp || 0
+  );
+  if (msgTimestamp > 0 && !isTestEnvironment()) {
+    let tsSec = msgTimestamp;
+    if (tsSec > 1e11) tsSec = Math.floor(tsSec / 1000);
+    const currentSeconds = Math.floor(Date.now() / 1000);
+    const ageSeconds = currentSeconds - tsSec;
+    if (ageSeconds > 900) {
+      return;
+    }
+  }
+
+  // 🔒 Se o modo restrito/privado (ONLY_CHAT_ID) estiver ativo, ignora qualquer outro chat
+  const onlyChat = getOnlyChatId();
+  if (onlyChat && !matchesOnlyChat(remoteJid, onlyChat)) {
+    return;
+  }
+
+  const isGroupChat = remoteJid && remoteJid.endsWith("@g.us");
+  const isOwner =
+    fromMe ||
+    isBotOwner({ userLid, userAlt, userPhone, fromMe }) ||
+    isBotOwner({ userLid: remoteJid });
+
+  // 🔒 Controle de Acesso no Privado (PV):
+  // Comandos liberados no privado apenas para VIPs e Dono (ou chat exclusivo configurado no ONLY_CHAT_ID).
+  // Se quem não for VIP tentar usar um comando, demonstra a tabela de planos VIP.
+  // Se for apenas conversa avulsa sem comando, não responde para manter o PV limpo e sem flood.
+  if (!isGroupChat) {
+    const isOnlyChatActive = !!onlyChat && matchesOnlyChat(remoteJid, onlyChat);
+    const isVip =
+      isVipUser(userLid, userAlt || userPhone) ||
+      isVipUser(remoteJid) ||
+      isVipUser(paramsHandler.userPhone) ||
+      isVipUser(paramsHandler.userAlt);
+
+    let isAdminGroup = false;
+    try {
+      const adminGroups = await getAdminGroupsForUser({ userLid, remoteJid, socket });
+      isAdminGroup = adminGroups && adminGroups.length > 0;
+    } catch {}
+
+    const isAllowedPrivate = isOwner || isVip || isAdminGroup || isOnlyChatActive;
+
+    if (!isAllowedPrivate) {
+      const trimmed = (fullMessage || "").trim().toLowerCase();
+      const rawCmd = (commandName || "").toLowerCase();
+
+      // Permite seguir APENAS se estiver no fluxo de compra VIP
+      const isVipBuyingFlow =
+        ["1", "2", "3"].includes(trimmed) ||
+        /^(vip|pix|plano|planos|valores|precos|preco|tabela|comprar|quero-vip|assinar)\b/i.test(rawCmd) ||
+        /^[/.!#=]*(vip|pix|plano|planos|comprar)\b/i.test(trimmed);
+
+      if (!isVipBuyingFlow) {
+        await sendReply(
+          `🔒 *ACESSO EXCLUSIVO — VENOY BOT* 🔒\n\n` +
+          `Olá, *${paramsHandler.pushName || "amigo(a)"}*! 👋\n` +
+          `A criação de figurinhas (inclusive com som) e comandos no Privado (PV) é *exclusiva para assinantes VIP*.\n\n` +
+          `Para liberar seu acesso vitalício agora mesmo, você tem *duas opções simples*:\n\n` +
+          `🌐 *1. COMPRAR PELO SITE OFICIAL:* (Cartão ou PIX)\n` +
+          `👉 https://venoystickers.netlify.app/\n\n` +
+          `⚡ *2. PAGAR VIA PIX GERADO AQUI NA HORA:*\n` +
+          `Escolha seu plano e responda apenas o número desejado:\n\n` +
+          `🌟 *1* — VIP Privado Vitalício (*R$ 7,99*)\n` +
+          `   └ Acesso ilimitado no PV, figurinhas sem limites, /som e /voz.\n\n` +
+          `✨ *2* — VIP Privado + Grupo Oficial + Benefícios (*R$ 13,99*)\n` +
+          `   └ Tudo do VIP Privado + Grupo Oficial + downloads (/play, /yt-mp4, /yt-mp3).\n\n` +
+          `🏰 *3* — VIP Bot no seu Grupo (*R$ 17,99*)\n` +
+          `   └ Tudo do VIP Privado + bot no seu grupo + IA de figurinha (/ia-sticker)!\n\n` +
+          `💬 *Responda com 1, 2 ou 3 para gerar o QR Code e código Pix Copia e Cola na hora!*`
+        );
+        return;
+      }
+    }
+  }
+
+  // 📸 Detecção de comando de figurinha ou som na legenda ou resposta de mídia (ex: /s, /som ou 's', 'som')
+  const isMedia = paramsHandler.isImage || paramsHandler.isVideo || paramsHandler.isSticker;
+  const isMediaOrReply = isMedia || paramsHandler.isReply;
+  const stickerAliases = ["s", "f", "fig", "figu", "sticker", "figurinha", "stk"];
+  const somAliases = ["som", "figsom", "stickersom", "somfig", "fs", "figurasom", "fig-som"];
+  const rawCaption = (fullMessage || "").trim().toLowerCase();
+  const captionFirstWord = rawCaption.replace(/^[/.!#=]+/, "").split(/\s+/)[0];
+
+  if (isMediaOrReply && stickerAliases.includes(captionFirstWord)) {
+    commandName = "sticker";
+    prefix = prefix || "/";
+    paramsHandler.commandName = "sticker";
+    paramsHandler.prefix = prefix;
+    if (isMedia) {
+      registerMediaBatch({
+        remoteJid,
+        userKey: userPhone || userLid || remoteJid,
+        commandName: "sticker",
+        prefix,
+        args: paramsHandler.args,
+        fullMessage,
+      });
+    }
+  } else if (isMediaOrReply && somAliases.includes(captionFirstWord)) {
+    commandName = "figsom";
+    prefix = prefix || "/";
+    paramsHandler.commandName = "figsom";
+    paramsHandler.prefix = prefix;
+    if (isMedia) {
+      registerMediaBatch({
+        remoteJid,
+        userKey: userPhone || userLid || remoteJid,
+        commandName: "figsom",
+        prefix,
+        args: paramsHandler.args,
+        fullMessage,
+      });
+    }
+  } else if ((!commandName || commandName === "") && isMedia) {
+    // 📦 Pacote / Álbum de mídias: herda /som ou /s de mídia recente enviada pelo mesmo usuário neste chat
+    const activeBatch = getActiveMediaBatch({
+      remoteJid,
+      userKey: userPhone || userLid || remoteJid,
+    });
+    if (activeBatch) {
+      commandName = activeBatch.commandName;
+      prefix = activeBatch.prefix || "/";
+      paramsHandler.commandName = activeBatch.commandName;
+      paramsHandler.prefix = prefix;
+      if (!paramsHandler.args || paramsHandler.args.length === 0) {
+        paramsHandler.args = activeBatch.args;
+      }
+      paramsHandler.fullMessage = activeBatch.fullMessage;
+      paramsHandler.isMediaBatch = true;
+    }
+  }
+
+  const activeGroup = isActiveGroup(remoteJid);
+
+  // 🛡️ Anti-link: remove APENAS quem envia link de convite (grupo/canal WhatsApp,
+  // Discord, Telegram). Links comuns (sites) NÃO disparam mais a punição.
+  if (
+    isGroupChat &&
+    activeGroup &&
+    isActiveAntiLinkGroup(remoteJid) &&
+    !fromMe &&
+    !isOwner &&
+    userLid &&
+    userLid !== BOT_LID &&
+    isInviteLink(fullMessage)
+  ) {
+    if (!(await isAdmin({ remoteJid, userLid, socket }))) {
+      // Apaga a mensagem primeiro (ainda dá tempo) e só então remove o membro.
+      try {
+        await socket.sendMessage(remoteJid, {
+          delete: {
+            remoteJid,
+            fromMe: false,
+            id: webMessage.key.id,
+            participant: webMessage.key.participant,
+          },
+        });
+      } catch (error) {
+        warningLog(`Falha ao apagar mensagem de convite: ${error.message}`);
+      }
+
+      try {
+        await socket.groupParticipantsUpdate(remoteJid, [userLid], "remove");
+        await sendReply(
+          "🚫 *Anti-link ativado!* Você foi removido por enviar um link de convite (grupo/canal/Discord)."
+        );
+      } catch (error) {
+        warningLog(`Falha ao remover membro por anti-link: ${error.message}`);
+        await sendReply(
+          "🚫 *Anti-link ativado!* Link de convite detectado, mas não consegui remover o membro (verifique se sou administrador)."
+        );
+      }
+
+      return;
+    }
+  }
+
+  // 🤬 Filtro de Palavrões Proibidos por Grupo
+  if (
+    isGroupChat &&
+    activeGroup &&
+    isActiveBadWordsGroup(remoteJid) &&
+    !fromMe &&
+    !isOwner &&
+    userLid &&
+    userLid !== BOT_LID &&
+    fullMessage
+  ) {
+    if (!(await isAdmin({ remoteJid, userLid, socket }))) {
+      const badWordCheck = containsBadWordForGroup(remoteJid, fullMessage);
+      if (badWordCheck.matched) {
+        try {
+          await socket.sendMessage(remoteJid, {
+            delete: {
+              remoteJid,
+              fromMe: false,
+              id: webMessage.key.id,
+              participant: webMessage.key.participant,
+            },
+          });
+        } catch (error) {
+          warningLog(`Falha ao apagar mensagem com palavrão: ${error.message}`);
+        }
+
+        const action = badWordCheck.config?.action || "delete";
+        const customMsg = badWordCheck.config?.customMessage;
+
+        if (action === "remove") {
+          try {
+            await socket.groupParticipantsUpdate(remoteJid, [userLid], "remove");
+            await sendReply(customMsg || "🤬 *Palavrão proibido detectado!* O membro foi removido conforme as regras do grupo.");
+          } catch {
+            await sendReply(customMsg || "🤬 *Palavrão proibido detectado!* Mensagem apagada (preciso ser admin para remover).");
+          }
+        } else if (action === "mute") {
+          try {
+            muteMember(remoteJid, userLid.replace(/:[0-9][0-9]|:[0-9]/g, ""));
+            await sendReply(customMsg || "🤬 *Palavrão proibido detectado!* Membro silenciado automaticamente no grupo.");
+          } catch {
+            await sendReply(customMsg || "🤬 *Palavrão proibido detectado!* Mensagem apagada.");
+          }
+        } else if (action === "warn") {
+          const cleanLid = userLid.replace(/:[0-9][0-9]|:[0-9]/g, "");
+          const count = addWarn(remoteJid, cleanLid, `Palavrão proibido (${badWordCheck.word})`);
+          const limit = getWarnLimit(remoteJid);
+          if (count >= limit) {
+            try {
+              await socket.groupParticipantsUpdate(remoteJid, [userLid], "remove");
+              await sendReply(`🤬 *Palavrão proibido!* Advertência ${count}/${limit} — limite atingido, membro removido.`);
+            } catch {
+              await sendReply(`🤬 *Palavrão proibido!* Advertência ${count}/${limit} atingida (preciso ser admin para remover).`);
+            }
+          } else {
+            await sendReply(customMsg || `🤬 *Palavrão proibido detectado!* Mensagem apagada. Advertência: *${count}/${limit}*.`);
+          }
+        } else {
+          await sendReply(customMsg || "🤬 *Palavrão proibido detectado!* Sua mensagem foi removida pelas regras do grupo.");
+        }
+
+        return;
+      }
+    }
+  }
+
+  // Verifica se o usuário possui configuração pendente de grupo VIP (Plano R$ 11,99) e enviou o link do grupo
+  const pendingGroupSetup = getPendingGroupSetupForUser(userLid);
+  const groupInviteMatch = (fullMessage || "").match(
+    /(?:chat\.whatsapp\.com\/|https:\/\/chat\.whatsapp\.com\/)([0-9A-Za-z_-]{20,26})/i
+  );
+
+  if (pendingGroupSetup && groupInviteMatch) {
+    const inviteCode = groupInviteMatch[1];
+    await sendWaitReact();
+    await sendReply("🏰 Identifiquei o link do seu grupo! Validando convite e registrando no sistema VIP...");
+
+    const result = await resolveAndRegisterGroupInvite({
+      socket,
+      inviteCode,
+      userLid,
+    });
+
+    if (result.success) {
+      await sendSuccessReply(
+        `GRUPO VIP CONFIGURADO COM SUCESSO! 🏰\n\n` +
+          `📌 *Nome do Grupo:* ${result.subject}\n` +
+          `🆔 *JID Registrado:* \`${result.groupId}\`\n\n` +
+          `✅ O bot agora está 100% liberado no seu grupo! Você e todos os membros já podem usar todos os comandos sem restrição.`
+      );
+    } else {
+      await sendErrorReply(
+        `Não consegui registrar o grupo: ${result.error}\n` +
+          `Certifique-se de que o link de convite é válido e envie novamente aqui no chat!`
+      );
+    }
+    return;
+  }
+
+  const { type, command } = await findCommandImport(commandName);
+
+  // Permite comandos de VIP/PIX ou resposta rápida "1" ou "2" mesmo para usuários não-VIP
+  const isVipCommand = [
+    "vip",
+    "planos",
+    "plano",
+    "valores",
+    "precos",
+    "preco",
+    "tabela",
+    "pix",
+    "pagar",
+    "comprar",
+    "comprar-vip",
+    "comprarvip",
+    "quero-vip",
+    "doar",
+    "adesao",
+    "assinar",
+  ].includes((commandName || "").toLowerCase());
+  const isQuickPlanSelection =
+    !remoteJid.endsWith("@g.us") &&
+    ["1", "2", "3", "4"].includes((fullMessage || "").trim());
+
+  if (isVipCommand || isQuickPlanSelection) {
+    const vipImport = await findCommandImport("vip");
+    if (vipImport?.command?.handle) {
+      if (isQuickPlanSelection) {
+        paramsHandler.args = [(fullMessage || "").trim()];
+      }
+      await vipImport.command.handle(paramsHandler);
+      return;
+    }
+  }
+
+  // Validação de Acesso Exclusivo (Apenas Grupo Oficial ou Planos VIP)
+  const access = await checkChatAccess({
+    remoteJid,
+    userLid,
+    userAlt,
+    userPhone,
+    fromMe,
+    socket,
+  });
+
+  // Se o modo restrito/privado estiver ativo para este chat, libera acesso 100% para testes
+  const isOnlyChatActive = !!onlyChat && matchesOnlyChat(remoteJid, onlyChat);
+  if (isOnlyChatActive) {
+    access.allowed = true;
+  }
+
+  // Se o acesso não estiver liberado (ex: não-VIP no PV tentando comando), exibe a apresentação dos planos VIP
+  if (!access.allowed) {
+    if (!isGroupChat) {
+      await sendReply(getVipPlansCatalog(paramsHandler.pushName));
+    }
+    return;
+  }
+
+  // 🌙 Modo Noturno (00:00–07:00): usuários não-VIP ficam bloqueados.
+  // Libera apenas compra de VIP, menu e prefixo para não travar vendas.
+  if (isNightRestrictionActive()) {
+    const effectiveLevel = getEffectiveVipLevel({
+      userLid,
+      userAlt,
+      userPhone,
+      remoteJid,
+    });
+    const nightPrivileged =
+      isOwner || access.isVip || effectiveLevel > 0 || isVipGroup(remoteJid);
+    const nightAllowed = isNightAllowedCommand(commandName, fullMessage);
+
+    if (!nightPrivileged && !nightAllowed) {
+      if (shouldSendRestrictionNotice(`night:${remoteJid}`)) {
+        await sendReply(buildNightModeMessage());
+      }
+      return;
+    }
+  }
+
+  if (activeGroup) {
+    if (
+      !verifyPrefix(prefix, remoteJid) ||
+      !hasTypeAndCommand({ type, command })
+    ) {
+      if (isActiveAutoResponderGroup(remoteJid)) {
+        const response = getAutoResponderResponse(fullMessage);
+
+        if (response) {
+          await sendReply(response);
+        }
+      }
+
+      if (fullMessage.toLocaleLowerCase().includes("prefixo")) {
+        await sendReact(BOT_EMOJI);
+        const groupPrefix = getPrefix(remoteJid);
+        await sendReply(
+          `O padrão é: ${groupPrefix}\nUse ${groupPrefix}menu para ver os comandos disponíveis!`
+        );
+      }
+
+      if (/^(menu|comandos|ajuda|help)\b/i.test(fullMessage.trim())) {
+        await sendReact(BOT_EMOJI);
+        await sendReply(quickWelcomeMenu(remoteJid, paramsHandler.pushName, false));
+        return;
+      }
+
+      // Resposta inteligente da IA VENOY quando citam o bot ou respondem mensagem do bot
+      const botNumber = socket?.user?.id?.split(":")[0]?.split("@")[0];
+      const botLid = socket?.user?.lid?.replace(/:[0-9]+@/g, "@") || BOT_LID;
+      const isReplyingToBot =
+        paramsHandler.isReply &&
+        (paramsHandler.replyLid === botLid ||
+          paramsHandler.replyLid === BOT_LID ||
+          (botNumber && paramsHandler.replyLid?.includes(botNumber)));
+
+      const isCallingVenoy =
+        fullMessage.toLowerCase().startsWith("venoy") ||
+        (botNumber && fullMessage.includes(`@${botNumber}`));
+
+      if (isReplyingToBot || isCallingVenoy) {
+        await sendWaitReact();
+        await enqueueCommand(remoteJid, async () => {
+          const queryText = fullMessage
+            .replace(/^venoy:?\s*/i, "")
+            .replace(new RegExp(`@${botNumber}`, "g"), "")
+            .trim();
+
+          const aiResponse = await askVenoyAI(queryText || fullMessage, {
+            userName: paramsHandler.pushName,
+            isGroup: true,
+          });
+
+          await sendReact("🤖");
+          await sendReply(aiResponse);
+        });
+        return;
+      }
+
+      // Interação inteligente espontânea (lê conversa, faz piadas ou comentários aleatórios)
+      await processGroupChatter({
+        socket,
+        remoteJid,
+        fullMessage,
+        pushName: paramsHandler.pushName,
+      });
+
+      return;
+    }
+
+    if (!(await checkPermission({ type, ...paramsHandler }))) {
+      await sendErrorReply(
+        "Você não tem permissão para executar este comando!"
+      );
+      return;
+    }
+
+    if (
+      isActiveOnlyAdmins(remoteJid) &&
+      !(await isAdmin({ remoteJid, userLid, socket }))
+    ) {
+      await sendWarningReply(
+        "Somente administradores podem executar comandos!"
+      );
+      return;
+    }
+  }
+
+  if (!activeGroup) {
+    if (type === "admin") {
+      const targetGroup = await getActiveTargetGroupForUser({
+        userLid,
+        remoteJid,
+        socket,
+      });
+
+      if (!targetGroup) {
+        await sendWarningReply(
+          "Comandos de administração no privado só estão disponíveis para Administradores de Grupos VIP!\n\n" +
+            "Se você administra um grupo VIP, verifique se o bot foi adicionado e promovido a admin nele."
+        );
+        return;
+      }
+
+      // Redireciona a execução do comando administrativo para o grupo VIP selecionado
+      const targetGroupId = targetGroup.groupId;
+      const targetSubject = targetGroup.subject;
+
+      const proxyParams = {
+        ...paramsHandler,
+        remoteJid: targetGroupId,
+        isGroup: true,
+        sendReply: async (text) => sendReply(`🏰 *[${targetSubject}]*\n\n${text}`),
+        sendSuccessReply: async (text) => sendSuccessReply(`🏰 *[${targetSubject}]*\n\n${text}`),
+        sendWarningReply: async (text) => sendWarningReply(`🏰 *[${targetSubject}]*\n\n${text}`),
+        sendErrorReply: async (text) => sendErrorReply(`🏰 *[${targetSubject}]*\n\n${text}`),
+      };
+
+      try {
+        await command.handle(proxyParams);
+      } catch (cmdErr) {
+        if (cmdErr instanceof WarningError || cmdErr instanceof InvalidParameterError) {
+          await sendWarningReply(`🏰 *[${targetSubject}]*\n\n${cmdErr.message}`);
+        } else {
+          await sendErrorReply(`🏰 *[${targetSubject}]*\n\n${cmdErr.message}`);
+        }
+      }
+      return;
+    }
+
+    if (type === "owner") {
+      if (
+        !isBotOwner({ userLid, userAlt, userPhone, fromMe }) &&
+        !isBotOwner({ userLid: remoteJid }) &&
+        userLid !== OWNER_LID
+      ) {
+        await sendErrorReply(
+          "Apenas o dono do bot tem permissão para executar este comando!"
+        );
+        return;
+      }
+    }
+  }
+
+  if (!verifyPrefix(prefix, remoteJid)) {
+    // No privado, se o usuário mandar uma mensagem de texto sem prefixo
+    if (
+      !activeGroup &&
+      fullMessage &&
+      fullMessage.trim().length > 0 &&
+      !paramsHandler.isImage &&
+      !paramsHandler.isVideo &&
+      !paramsHandler.isSticker &&
+      !paramsHandler.isAudio
+    ) {
+      const cleanMsg = fullMessage.trim().toLowerCase();
+      const isGreetingOrMenu =
+        /^(menu|ajuda|help|comandos|planos|vip|pix|pagar|start|inicio|início|oi|olá|ola|bom dia|boa tarde|boa noite|bot)\b/i.test(
+          cleanMsg
+        ) || cleanMsg === prefix;
+
+      if (!access.isVip && access.reason !== "owner") {
+        if (
+          cleanMsg.startsWith("vip") ||
+          cleanMsg.startsWith("plano") ||
+          cleanMsg.startsWith("pix") ||
+          cleanMsg.startsWith("pagar") ||
+          cleanMsg.startsWith("comprar") ||
+          cleanMsg.startsWith("quero vip")
+        ) {
+          const vipImport = await findCommandImport("vip");
+          if (vipImport?.command?.handle) {
+            const words = cleanMsg.split(/\s+/).slice(1);
+            if (words.length > 0) {
+              paramsHandler.args = words;
+            }
+            await vipImport.command.handle(paramsHandler);
+            return;
+          }
+        }
+
+        await sendPrivateVipOfferWithPix({
+          socket,
+          remoteJid,
+          userLid,
+          pushName: paramsHandler.pushName,
+          sendReply,
+          sendReact,
+          webMessage,
+        });
+        return;
+      }
+
+      if (isGreetingOrMenu) {
+        await sendReact(BOT_EMOJI);
+        await sendReply(quickWelcomeMenu(remoteJid, paramsHandler.pushName, true));
+        return;
+      }
+
+      await sendWaitReact();
+      await enqueueCommand(remoteJid, async () => {
+        const aiResponse = await askVenoyAI(fullMessage.trim(), {
+          userName: paramsHandler.pushName,
+          isGroup: false,
+        });
+        await sendReact("🤖");
+        await sendReply(aiResponse);
+      });
+    }
+    return;
+  }
+
+  const groupPrefix = getPrefix(remoteJid);
+
+  if (fullMessage === groupPrefix) {
+    await sendReact(BOT_EMOJI);
+    await sendReply(
+      `Este é meu prefixo! Use ${groupPrefix}menu para ver os comandos disponíveis!`
+    );
+
+    return;
+  }
+
+  if (!hasTypeAndCommand({ type, command })) {
+    await sendWarningReply(
+      `Comando não encontrado! Use ${groupPrefix}menu para ver os comandos disponíveis!`
+    );
+
+    return;
+  }
+
+  // 👑 Comandos pesados: exige o plano mínimo (voz, downloads, IA de figurinha).
+  if (!isOwner) {
+    const requiredLevel = Math.max(
+      getRequiredVipLevelForCommand(commandName),
+      getRequiredVipLevelForCommand(command?.name)
+    );
+
+    if (requiredLevel > 0) {
+      const currentLevel = getEffectiveVipLevel({
+        userLid,
+        userAlt,
+        userPhone,
+        remoteJid,
+      });
+
+      if (currentLevel < requiredLevel) {
+        await sendReply(
+          buildHeavyCommandMessage(
+            command?.name || commandName,
+            requiredLevel,
+            currentLevel
+          )
+        );
+        return;
+      }
+    }
+  }
+
+  try {
+    await enqueueCommand(remoteJid, async () => {
+      if (commandName !== "som" && commandName !== "figsom") {
+        infoLog(
+          `[CMD] ${remoteJid?.endsWith("@g.us") ? "[GRUPO]" : "[PV]"} De: ${paramsHandler.pushName || userLid} | Comando: ${prefix}${commandName}`
+        );
+      }
+
+      await command.handle({
+        ...paramsHandler,
+        type,
+        startProcess,
+      });
+
+      if (typeof paramsHandler.hasReacted === "function" && !paramsHandler.hasReacted()) {
+        paramsHandler.sendSuccessReact?.().catch(() => {});
+      }
+
+      try {
+        recordCommandUsage(userPhone || userAlt || userLid, paramsHandler.pushName || "");
+      } catch {}
+    });
+  } catch (error) {
+    try {
+      if (badMacHandler.handleError(error, `command:${command?.name}`)) {
+        await sendWarningReply(
+          "Erro temporário de sincronização. Tente novamente em alguns segundos."
+        ).catch(() => {});
+        return;
+      }
+
+      if (badMacHandler.isSessionError(error)) {
+        errorLog(
+          `Erro de sessão durante execução de comando ${command?.name}: ${error.message}`
+        );
+        await sendWarningReply(
+          "Erro de comunicação. Tente executar o comando novamente."
+        ).catch(() => {});
+        return;
+      }
+
+      if (error instanceof InvalidParameterError || error?.name === "InvalidParameterError") {
+        await sendWarningReply(`Parâmetros inválidos! ${error.message}`).catch(() => {});
+      } else if (error instanceof WarningError || error?.name === "WarningError") {
+        await sendWarningReply(error.message).catch(() => {});
+      } else if (error instanceof DangerError || error?.name === "DangerError") {
+        await sendErrorReply(error.message).catch(() => {});
+      } else if (error.isAxiosError) {
+        const messageText = error.response?.data?.message || error.message;
+        const url = error.config?.url || "URL não disponível";
+
+        const isSpiderAPIError = url.includes("api.spiderx.com.br");
+
+        await sendErrorReply(
+          `Ocorreu um erro ao executar uma chamada remota para ${
+            isSpiderAPIError ? "a Spider X API" : url
+          } no comando ${command?.name || "solicitado"}!
+        
+📄 *Detalhes*: ${messageText}`
+        ).catch(() => {});
+      } else {
+        errorLog(`Erro ao executar comando ${command?.name || ""}: ${error?.message || error}`);
+        await sendErrorReply(
+          `Ocorreu um erro ao executar o comando ${command?.name || ""}!
+        
+📄 *Detalhes*: ${error?.message || "Erro interno"}`
+        ).catch(() => {});
+      }
+    } catch (innerErr) {
+      errorLog(`Erro ao enviar mensagem de erro: ${innerErr.message}`);
+    }
+  }
+}

@@ -1,0 +1,4104 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Venoy Bot — Painel de Controle Master</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💙</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #080c14;
+      --card-bg: #0f172a;
+      --card-hover: #172554;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-focus: #38bdf8;
+      --primary: #38bdf8;
+      --primary-hover: #0284c7;
+      --accent: #06b6d4;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --purple: #818cf8;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --font: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', "SFMono-Regular", Consolas, monospace;
+    }
+
+    /* TEMA CLARO */
+    body.light {
+      --bg-dark: #eef3fb;
+      --card-bg: #ffffff;
+      --card-hover: #e0edff;
+      --border: rgba(15, 23, 42, 0.10);
+      --border-focus: #0284c7;
+      --primary: #0284c7;
+      --primary-hover: #0369a1;
+      --accent: #0891b2;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-dim: #64748b;
+    }
+    body.light header { background: rgba(255, 255, 255, 0.9); }
+    body.light .tabs-bar { background: rgba(255, 255, 255, 0.85); }
+    body.light .terminal-container { background: #0f172a; }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      width: auto;
+      padding: 0.45rem 0.7rem;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: all 0.15s ease;
+    }
+    .icon-btn:hover { border-color: var(--primary); color: var(--primary); }
+
+    .news-banner {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.12), rgba(129, 140, 248, 0.12));
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 14px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+    body.light .news-banner {
+      background: linear-gradient(135deg, rgba(2, 132, 199, 0.08), rgba(129, 140, 248, 0.1));
+    }
+    .news-banner h3 {
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.6rem;
+    }
+    .news-banner ul {
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 0.35rem 1.25rem;
+    }
+    .news-banner li {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-top: 0.75rem;
+    }
+    .cat-chip {
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      padding: 0.3rem 0.7rem;
+      border-radius: 9999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-family: var(--font);
+    }
+    .cat-chip:hover { border-color: var(--primary); color: var(--primary); }
+    .cat-chip.active { background: var(--primary); color: #04121f; border-color: var(--primary); font-weight: 700; }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg-dark);
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: clip;
+    }
+
+    /* HEADER */
+    header {
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      padding: 0.85rem 1.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      background: linear-gradient(135deg, #0284c7, #38bdf8);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      box-shadow: 0 4px 16px rgba(56, 189, 248, 0.25);
+    }
+
+    .brand-title {
+      font-size: 1.2rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .brand-badge {
+      font-size: 0.7rem;
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--primary);
+      padding: 0.15rem 0.5rem;
+      border-radius: 6px;
+      font-weight: 700;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+
+    .header-stats {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      font-size: 0.85rem;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: rgba(255, 255, 255, 0.03);
+      padding: 0.4rem 0.85rem;
+      border-radius: 9999px;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .stat-pill strong { color: var(--text); }
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 10px var(--success);
+    }
+    .status-dot.offline { background: var(--danger); box-shadow: 0 0 10px var(--danger); }
+
+    .btn-refresh {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.45rem 0.9rem;
+      border-radius: 9999px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .btn-refresh:hover { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.2); }
+
+    /* NAVIGATION TABS - PILL STYLE */
+    .tabs-bar {
+      background: #080c14;
+      border-bottom: 1px solid var(--border);
+      padding: 0.75rem 1.75rem;
+      display: flex;
+      gap: 0.5rem;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .tabs-bar::-webkit-scrollbar { display: none; }
+
+    .tab-btn {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 9999px;
+      color: var(--text-muted);
+      padding: 0.55rem 1.15rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      white-space: nowrap;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+    .tab-btn.active {
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.1);
+      border-color: rgba(56, 189, 248, 0.35);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.15);
+    }
+
+    .tab-badge {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-dim);
+      font-size: 0.7rem;
+      padding: 0.15rem 0.45rem;
+      border-radius: 9999px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+    }
+    .tab-btn.active .tab-badge {
+      background: rgba(56, 189, 248, 0.25);
+      color: var(--primary);
+    }
+
+    /* MAIN */
+    main {
+      flex: 1;
+      padding: 1.5rem;
+      max-width: 1400px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; animation: fadeIn 0.2s ease-in-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* DASHBOARD GRID */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1.25rem;
+      margin-bottom: 1.75rem;
+    }
+
+    .metric-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.2s;
+    }
+    .metric-card:hover { transform: translateY(-2px); border-color: rgba(56, 189, 248, 0.4); box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
+    .metric-header { display: flex; justify-content: space-between; align-items: center; color: var(--text-muted); font-size: 0.85rem; font-weight: 600; }
+    .metric-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; background: rgba(255, 255, 255, 0.05); }
+    .metric-value { font-size: 1.75rem; font-weight: 800; color: var(--text); letter-spacing: -0.02em; }
+    .metric-sub { font-size: 0.75rem; color: var(--text-dim); }
+
+    .quick-actions {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .action-btn {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: all 0.2s;
+      text-align: left;
+    }
+    .action-btn:hover { background: var(--card-hover); border-color: var(--primary); transform: translateY(-2px); }
+    .action-btn-icon { font-size: 1.4rem; }
+
+    /* TOOLBAR */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .search-input {
+      background: #090e1a;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.6rem 1rem;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      width: 100%;
+      max-width: 380px;
+      outline: none;
+      transition: all 0.2s;
+    }
+    .search-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2); }
+
+    .filters {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .filter-btn {
+      background: #090e1a;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 0.45rem 0.85rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+    .filter-btn:hover { color: var(--text); background: #121c33; }
+    .filter-btn.active { background: rgba(56, 189, 248, 0.15); color: var(--primary); border-color: var(--primary); }
+
+    /* BUTTONS */
+    .btn {
+      background: #1e293b;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.55rem 1rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: all 0.2s;
+    }
+    .btn:hover { background: #334155; }
+    .btn-primary { background: linear-gradient(135deg, #0284c7, #38bdf8); border: none; color: #041226; font-weight: 700; box-shadow: 0 4px 12px rgba(56, 189, 248, 0.25); }
+    .btn-primary:hover { background: linear-gradient(135deg, #0369a1, #0284c7); color: #fff; transform: translateY(-1px); }
+    .btn-secondary { background: #0f172a; border-color: #334155; }
+    .btn-success { background: #065f46; border-color: #059669; color: #a7f3d0; }
+    .btn-success:hover { background: #047857; }
+    .btn-danger { background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; }
+    .btn-danger:hover { background: #ef4444; color: #fff; }
+
+    /* GROUPS GRID */
+    .groups-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .group-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      transition: all 0.2s;
+    }
+    .group-card:hover { border-color: rgba(56, 189, 248, 0.3); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
+
+    .group-header {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+      position: relative;
+    }
+
+    .group-avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #1e293b, #334155);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3rem;
+      flex-shrink: 0;
+    }
+
+    .group-info { flex: 1; min-width: 0; }
+    .group-name { font-size: 1rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 0.2rem; }
+    .group-jid { font-size: 0.72rem; color: var(--text-dim); font-family: var(--font-mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .badges-row {
+      display: flex;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+      margin-top: 0.4rem;
+    }
+    .badge {
+      font-size: 0.68rem;
+      padding: 0.15rem 0.5rem;
+      border-radius: 6px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .badge-official { background: rgba(56, 189, 248, 0.15); color: var(--primary); border: 1px solid rgba(56, 189, 248, 0.3); }
+    .badge-vip { background: rgba(245, 158, 11, 0.15); color: var(--warning); border: 1px solid rgba(245, 158, 11, 0.3); }
+    .badge-admin { background: rgba(16, 185, 129, 0.15); color: var(--success); border: 1px solid rgba(16, 185, 129, 0.3); }
+
+    /* TOGGLE LIST */
+    .toggle-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.5rem;
+      background: #090e1a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.75rem;
+    }
+
+    .toggle-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 32px;
+      height: 18px;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: #334155;
+      transition: 0.2s;
+      border-radius: 18px;
+    }
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 12px;
+      width: 12px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: 0.2s;
+      border-radius: 50%;
+    }
+    input:checked + .slider { background-color: var(--primary); }
+    input:checked + .slider:before { transform: translateX(14px); }
+
+    .branding-inputs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+    }
+    .mini-input {
+      background: #090e1a;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.4rem 0.6rem;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      width: 100%;
+      outline: none;
+    }
+    .mini-input:focus { border-color: var(--primary); }
+
+    .group-actions {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: auto;
+    }
+
+    /* DATA TABLES */
+    .table-container {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.25rem;
+      overflow-x: auto;
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      text-align: left;
+    }
+    .data-table th, .data-table td {
+      padding: 0.85rem 1rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    .data-table th {
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .data-table tr:hover td { background: rgba(255, 255, 255, 0.02); }
+
+    /* COMMANDS CATALOG */
+    .commands-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .command-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.15rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      transition: all 0.2s;
+    }
+    .command-card:hover { border-color: var(--primary); transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.3); }
+
+    .command-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--primary);
+      font-family: var(--font-mono);
+    }
+
+    .command-desc { font-size: 0.82rem; color: var(--text-muted); line-height: 1.4; }
+
+    .command-usage {
+      background: #090e1a;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.4rem 0.65rem;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: #38bdf8;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .copy-btn {
+      background: none;
+      border: none;
+      color: var(--text-dim);
+      cursor: pointer;
+      font-size: 0.8rem;
+    }
+    .copy-btn:hover { color: var(--text); }
+
+    /* TERMINAL LOGS */
+    .terminal-container {
+      background: #050811;
+      border: 1px solid #1e293b;
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      height: 650px;
+    }
+
+    .terminal-header {
+      background: #0a0f1d;
+      padding: 0.75rem 1.25rem;
+      border-bottom: 1px solid #1e293b;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .terminal-dots { display: flex; gap: 0.4rem; }
+    .t-dot { width: 11px; height: 11px; border-radius: 50%; }
+    .t-dot.red { background: #ef4444; }
+    .t-dot.yellow { background: #f59e0b; }
+    .t-dot.green { background: #10b981; }
+
+    .terminal-body {
+      flex: 1;
+      padding: 1rem 1.25rem;
+      overflow-y: auto;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      line-height: 1.5;
+      color: #cbd5e1;
+    }
+
+    .log-line { margin-bottom: 0.35rem; word-break: break-all; }
+    .log-time { color: var(--text-dim); margin-right: 0.5rem; font-size: 0.75rem; }
+    .log-level { font-weight: 700; margin-right: 0.5rem; }
+    .log-level.INFO { color: #38bdf8; }
+    .log-level.SUCCESS { color: #10b981; }
+    .log-level.WARNING { color: #f59e0b; }
+    .log-level.ERROR { color: #ef4444; }
+    .log-level.INPUT { color: #94a3b8; }
+    .log-level.TALK { color: #06b6d4; }
+
+    /* BROADCAST & MESSAGING */
+    .broadcast-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+    }
+    @media (max-width: 900px) { .broadcast-grid { grid-template-columns: 1fr; } }
+
+    .panel-box {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+    .form-group label {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .form-control {
+      background: #090e1a;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.65rem 0.9rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      outline: none;
+      font-family: inherit;
+    }
+    .form-control:focus { border-color: var(--primary); }
+    textarea.form-control { min-height: 140px; resize: vertical; line-height: 1.5; }
+
+    /* MODAL */
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 1.5rem;
+    }
+    .modal-overlay.show { display: flex; animation: fadeIn 0.15s ease-out; }
+
+    .modal-box {
+      background: var(--card-bg);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 520px;
+      padding: 1.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-title { font-size: 1.15rem; font-weight: 800; color: var(--text); }
+    .modal-close {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.4rem;
+      cursor: pointer;
+    }
+    .modal-close:hover { color: var(--text); }
+
+    /* TOAST */
+    .toast {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      background: #0f172a;
+      border: 1px solid var(--primary);
+      color: var(--text);
+      padding: 0.85rem 1.4rem;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      z-index: 200;
+      display: none;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .toast.show { display: flex; animation: slideUp 0.25s ease-out; }
+    .toast.error { border-color: var(--danger); background: #2a0f12; }
+    @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+    /* EMPTY STATE */
+    .empty-state {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: var(--text-muted);
+    }
+    .empty-state-icon { font-size: 2.5rem; margin-bottom: 0.75rem; }
+
+    /* ESTILOS REFINADOS DO PAINEL — VENOY STUDIO STANDARD */
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+    .action-btn-group {
+      display: flex;
+      gap: 0.4rem;
+      justify-content: flex-end;
+      align-items: center;
+    }
+    .btn-xs {
+      padding: 0.28rem 0.6rem;
+      font-size: 0.75rem;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+    @media (max-width: 640px) {
+      .form-grid-2 { grid-template-columns: 1fr; }
+    }
+
+    /* ============================================================
+       PAINEL v2 — REFINAMENTO VISUAL (camada de upgrade)
+       ============================================================ */
+
+    /* AMBIENTE */
+    body {
+      background:
+        radial-gradient(1100px 520px at 12% -12%, rgba(56, 189, 248, 0.10), transparent 60%),
+        radial-gradient(900px 500px at 92% -4%, rgba(129, 140, 248, 0.09), transparent 55%),
+        radial-gradient(1000px 700px at 50% 112%, rgba(6, 182, 212, 0.06), transparent 60%),
+        var(--bg-dark);
+      background-attachment: fixed;
+    }
+    h2 { font-weight: 800; letter-spacing: -0.015em; }
+    h3 { font-weight: 700; letter-spacing: -0.01em; }
+
+    /* SCROLLBAR */
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.02); }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.28);
+      border-radius: 999px;
+      border: 2px solid transparent;
+      background-clip: padding-box;
+    }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(56, 189, 248, 0.5); background-clip: padding-box; border: 2px solid transparent; }
+    * { scrollbar-width: thin; scrollbar-color: rgba(148, 163, 184, 0.35) transparent; }
+    ::selection { background: rgba(56, 189, 248, 0.35); color: #fff; }
+
+    /* FOCUS VISIBILITY */
+    button:focus-visible, a:focus-visible, input:focus-visible,
+    select:focus-visible, textarea:focus-visible {
+      outline: 2px solid rgba(56, 189, 248, 0.75);
+      outline-offset: 2px;
+    }
+
+    /* HEADER */
+    header {
+      background: rgba(8, 12, 20, 0.78);
+      backdrop-filter: blur(20px) saturate(160%);
+      -webkit-backdrop-filter: blur(20px) saturate(160%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+    .brand-icon {
+      background: linear-gradient(135deg, #0ea5e9, #22d3ee 45%, #818cf8);
+      box-shadow: 0 6px 18px rgba(56, 189, 248, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    }
+    .brand-title { font-weight: 800; }
+    .stat-pill {
+      background: rgba(255, 255, 255, 0.045);
+      border-color: rgba(255, 255, 255, 0.1);
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .stat-pill:hover { border-color: rgba(56, 189, 248, 0.35); background: rgba(56, 189, 248, 0.07); }
+    .status-dot { animation: pulseDot 2.2s ease-in-out infinite; }
+    .status-dot.offline { animation: pulseDotRed 2.2s ease-in-out infinite; }
+    @keyframes pulseDot {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+      70% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+    }
+    @keyframes pulseDotRed {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
+      70% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+    }
+    .btn-refresh { transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
+    .btn-refresh:hover { transform: translateY(-1px); }
+    .btn-refresh:active { transform: scale(0.96); }
+
+    /* TABS — barra fixa abaixo do header */
+    .tabs-bar {
+      position: sticky;
+      top: var(--header-h, 64px);
+      z-index: 40;
+      background: linear-gradient(180deg, rgba(8, 12, 20, 0.92), rgba(8, 12, 20, 0.78));
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    }
+    .tab-btn { user-select: none; }
+    .tab-btn:active { transform: scale(0.97); }
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(129, 140, 248, 0.14));
+      border-color: rgba(56, 189, 248, 0.5);
+      color: #e0f2fe;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    }
+
+    /* MAIN / TAB TRANSITION */
+    main { padding: 1.75rem 1.5rem 3rem; }
+    .tab-content.active { animation: tabIn 0.28s cubic-bezier(0.16, 1, 0.3, 1); }
+    @keyframes tabIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* PAGE HEAD / SECTION LABEL */
+    .page-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+    }
+    .page-head h2 { font-size: 1.4rem; }
+    .page-head p { font-size: 0.85rem; color: var(--text-muted); margin-top: 0.3rem; }
+    .section-label {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--text-dim);
+      margin-bottom: 0.9rem;
+    }
+    .section-label::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, rgba(148, 163, 184, 0.28), transparent);
+    }
+
+    /* METRIC CARDS */
+    .metrics-grid .metric-card {
+      animation: cardIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0) 45%),
+        var(--card-bg);
+      border-radius: 16px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+    }
+    .metrics-grid .metric-card:nth-child(1) { animation-delay: 0.02s; }
+    .metrics-grid .metric-card:nth-child(2) { animation-delay: 0.07s; }
+    .metrics-grid .metric-card:nth-child(3) { animation-delay: 0.12s; }
+    .metrics-grid .metric-card:nth-child(4) { animation-delay: 0.17s; }
+    .metrics-grid .metric-card:nth-child(5) { animation-delay: 0.22s; }
+    .metric-card::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.75), transparent);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .metric-card:hover::before { opacity: 1; }
+    .metric-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.42), 0 0 0 1px rgba(56, 189, 248, 0.25);
+      border-color: rgba(56, 189, 248, 0.4);
+    }
+    .metric-value { font-variant-numeric: tabular-nums; }
+    .metric-icon {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.16), rgba(129, 140, 248, 0.14));
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    }
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* QUICK ACTIONS */
+    .action-btn {
+      border-radius: 14px;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent 50%),
+        var(--card-bg);
+      min-height: 74px;
+    }
+    .action-btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.38);
+      border-color: rgba(56, 189, 248, 0.5);
+    }
+    .action-btn:active { transform: translateY(-1px) scale(0.99); }
+    .action-btn-icon {
+      width: 44px;
+      height: 44px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      font-size: 1.3rem;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .action-btn:hover .action-btn-icon { transform: scale(1.08) rotate(-4deg); }
+    .quick-actions .action-btn:nth-child(2) .action-btn-icon { background: rgba(129, 140, 248, 0.12); border-color: rgba(129, 140, 248, 0.25); }
+    .quick-actions .action-btn:nth-child(3) .action-btn-icon { background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.25); }
+    .quick-actions .action-btn:nth-child(4) .action-btn-icon { background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.25); }
+    .quick-actions .action-btn:nth-child(5) .action-btn-icon { background: rgba(6, 182, 212, 0.12); border-color: rgba(6, 182, 212, 0.28); }
+    .quick-actions .action-btn:nth-child(6) .action-btn-icon { background: rgba(236, 72, 153, 0.12); border-color: rgba(236, 72, 153, 0.25); }
+
+    /* BUTTONS */
+    .btn { border-radius: 10px; position: relative; transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1); }
+    .btn:active { transform: translateY(1px) scale(0.98); }
+    .btn-primary {
+      background: linear-gradient(135deg, #0ea5e9, #38bdf8 55%, #22d3ee);
+      color: #04121f;
+      box-shadow: 0 4px 14px rgba(56, 189, 248, 0.3);
+    }
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #0284c7, #38bdf8 55%, #06b6d4);
+      color: #04121f;
+      transform: translateY(-1px);
+      box-shadow: 0 8px 20px rgba(56, 189, 248, 0.38);
+    }
+
+    /* TOOLBAR / FILTERS / INPUTS */
+    .search-input { background: rgba(9, 14, 26, 0.85); transition: border-color 0.2s, box-shadow 0.2s; }
+    .search-input::placeholder { color: #64748b; }
+    .filter-btn { border-radius: 999px; user-select: none; }
+    .filter-btn.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(129, 140, 248, 0.13));
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.16);
+    }
+    .form-control {
+      background-color: rgba(9, 14, 26, 0.88);
+      border-radius: 10px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .form-control:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+      outline: none;
+    }
+    .form-control::placeholder { color: #64748b; }
+    select.form-control {
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>");
+      background-repeat: no-repeat;
+      background-position: right 0.75rem center;
+      padding-right: 2.2rem;
+      cursor: pointer;
+    }
+    select.form-control option { background: #0f172a; color: var(--text); }
+    .mini-input { border-radius: 8px; transition: border-color 0.2s, box-shadow 0.2s; }
+    .mini-input:focus { box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15); outline: none; }
+
+    /* SWITCH */
+    .slider {
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45);
+      transition: background 0.2s, box-shadow 0.2s;
+    }
+    input:checked + .slider {
+      background: linear-gradient(135deg, #0284c7, #38bdf8);
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.2), 0 0 10px rgba(56, 189, 248, 0.45);
+    }
+    .slider:before { transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
+
+    /* TABLES */
+    .table-container { border-radius: 16px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); }
+    .data-table th {
+      background: rgba(255, 255, 255, 0.03);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .data-table td { border-bottom: 1px solid rgba(255, 255, 255, 0.045); transition: background 0.15s; }
+    .data-table tbody tr:nth-child(even) td { background: rgba(255, 255, 255, 0.014); }
+    .data-table tbody tr:hover td { background: rgba(56, 189, 248, 0.06); }
+    .data-table tbody tr:last-child td { border-bottom: none; }
+    .data-table tbody tr { animation: fadeIn 0.3s ease backwards; }
+
+    /* CARDS (grupos / comandos / painel) */
+    .group-card, .command-card { animation: cardIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+    .group-card {
+      border-radius: 16px;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent 45%),
+        var(--card-bg);
+    }
+    .group-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.42);
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+    .group-avatar {
+      background: linear-gradient(135deg, #1e3a8a, #0e7490);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+    .command-card { border-radius: 14px; }
+    .command-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42);
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+    .command-usage { background: rgba(2, 6, 23, 0.85); }
+    .panel-box {
+      border-radius: 16px;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent 40%),
+        var(--card-bg);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+    }
+
+    /* TERMINAL */
+    .terminal-container {
+      border-radius: 16px;
+      box-shadow: 0 22px 55px rgba(0, 0, 0, 0.5), inset 0 0 70px rgba(56, 189, 248, 0.03);
+    }
+    .terminal-header {
+      background: linear-gradient(180deg, #0c1322, #0a0f1d);
+      border-bottom-color: rgba(255, 255, 255, 0.07);
+    }
+    .t-dot { box-shadow: inset 0 -1px 2px rgba(0, 0, 0, 0.35); }
+    .terminal-header .live-dot { animation: livePulse 1.6s ease-in-out infinite; }
+    @keyframes livePulse {
+      0%, 100% { opacity: 1; text-shadow: 0 0 8px rgba(16, 185, 129, 0.8); }
+      50% { opacity: 0.5; text-shadow: 0 0 2px rgba(16, 185, 129, 0.35); }
+    }
+    .terminal-body {
+      background-image: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.012) 0 1px, transparent 1px 3px);
+    }
+    .log-line { padding: 0.08rem 0.3rem; border-radius: 4px; transition: background 0.12s; }
+    .log-line:hover { background: rgba(255, 255, 255, 0.035); }
+    .log-time { font-variant-numeric: tabular-nums; }
+
+    /* MODAL — sistema .modal/.modal-content (economia) + refino do .modal-overlay */
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 1.5rem;
+    }
+    .modal.active { display: flex; animation: fadeIn 0.15s ease-out; }
+    .modal-content {
+      background: var(--card-bg);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 560px;
+      padding: 1.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.1rem;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6);
+      max-height: 90vh;
+      overflow-y: auto;
+      animation: modalIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .modal-content .modal-header h3 { font-weight: 800; margin: 0; }
+    .modal-overlay .modal-box { animation: modalIn 0.22s cubic-bezier(0.16, 1, 0.3, 1); }
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(14px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* TOAST v2 */
+    .toast {
+      border-radius: 12px;
+      border-left: 4px solid var(--primary);
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55);
+      min-width: 260px;
+      max-width: min(420px, calc(100vw - 3rem));
+      overflow: hidden;
+      padding: 0.9rem 1.4rem;
+    }
+    .toast.show { animation: toastIn 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+    .toast.show::after {
+      content: "";
+      position: absolute;
+      left: 0; bottom: 0;
+      height: 3px;
+      width: 100%;
+      background: rgba(56, 189, 248, 0.85);
+      transform-origin: left;
+      animation: toastBar 3.5s linear forwards;
+    }
+    .toast.error { border-left-color: var(--danger); }
+    .toast.error.show::after { background: rgba(239, 68, 68, 0.85); }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateX(24px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes toastBar {
+      from { transform: scaleX(1); }
+      to { transform: scaleX(0); }
+    }
+
+    /* EMPTY STATE */
+    .empty-state {
+      border: 1.5px dashed rgba(148, 163, 184, 0.22);
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.015);
+    }
+
+    /* LIVE DOT */
+    .live-dot { color: var(--success); font-family: var(--font-mono); font-size: 0.75rem; }
+
+    /* RESPONSIVO */
+    @media (max-width: 900px) {
+      header { flex-direction: column; align-items: flex-start; }
+      .header-stats { width: 100%; }
+      main { padding: 1.25rem 1rem 2.5rem; }
+      .tabs-bar { padding: 0.65rem 1rem; }
+      header { padding: 0.85rem 1rem; }
+    }
+    @media (max-width: 640px) {
+      .metrics-grid { grid-template-columns: 1fr 1fr; gap: 0.85rem; }
+      .groups-grid { grid-template-columns: 1fr; }
+      .commands-grid { grid-template-columns: 1fr; }
+      .quick-actions { grid-template-columns: 1fr; }
+      .tab-btn { padding: 0.5rem 0.9rem; font-size: 0.8rem; }
+      .toolbar { flex-direction: column; align-items: stretch; }
+      .search-input { max-width: none; }
+      .page-head h2 { font-size: 1.2rem; }
+      .toast { right: 1rem; left: 1rem; min-width: 0; }
+      .modal-content { padding: 1.25rem; }
+    }
+    @media (max-width: 420px) {
+      .metrics-grid { grid-template-columns: 1fr; }
+    }
+
+    /* ACESSIBILIDADE DE MOVIMENTO */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+      html { scroll-behavior: auto; }
+    }
+  </style>
+  <link rel="stylesheet" href="/top.css">
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header>
+    <a href="#" class="brand">
+      <div class="brand-icon" style="font-family: var(--font-display); font-weight: 800; font-size: 1.05rem; letter-spacing: -0.04em;">V</div>
+      <div>
+        <div class="brand-title">
+          VENOY STUDIO
+          <span class="brand-badge" id="botVersion">v7.10.0</span>
+        </div>
+        <div style="font-size: 0.72rem; color: var(--text-dim);">Painel Executivo • Operação WhatsApp</div>
+      </div>
+    </a>
+
+    <div class="header-stats">
+      <div class="stat-pill">
+        <div class="status-dot" id="statusDot"></div>
+        <span id="statusText">Conectando...</span>
+      </div>
+      <div class="stat-pill">
+        <span style="color: var(--text-dim);">Uptime</span> <strong id="uptimeText">0m</strong>
+      </div>
+      <div class="stat-pill">
+        <span style="color: var(--text-dim);">RAM</span> <strong id="ramText">0 MB</strong>
+      </div>
+      <button class="icon-btn" id="themeToggle" onclick="toggleTheme()" title="Alternar tema claro/escuro">
+        Tema
+      </button>
+      <a class="icon-btn" href="/vip" target="_blank" style="text-decoration: none;" title="Abrir Página VIP / Checkout">
+        Checkout VIP
+      </a>
+      <button class="icon-btn" onclick="restartBotFromHeader()" style="border-color: rgba(245, 158, 11, 0.32); color: #f59e0b;" title="Reiniciar processo do bot">
+        Reiniciar
+      </button>
+      <button class="btn-refresh" onclick="loadAllData()">
+        Atualizar
+      </button>
+    </div>
+  </header>
+
+  <!-- NAVIGATION TABS (SIDEBAR EXECUTIVA NO DESKTOP) -->
+  <nav class="tabs-bar">
+    <div class="sidebar-section-label">PAINEL</div>
+    <button class="tab-btn active" onclick="switchTab('dashboard')">
+      <span class="nav-label"><svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Visão Geral</span>
+    </button>
+
+    <div class="sidebar-section-label">OPERAÇÃO</div>
+    <button class="tab-btn" onclick="switchTab('groups')">
+      <span class="nav-label"><svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Grupos</span>
+      <span class="tab-badge" id="tabBadgeGroups">0</span>
+    </button>
+    <button class="tab-btn" onclick="switchTab('vips')">
+      <span class="nav-label"><svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 4l3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg>Assinantes VIP</span>
+      <span class="tab-badge" id="tabBadgeVips">0</span>
+    </button>
+    <button class="tab-btn" onclick="switchTab('economy')">
+      <span class="nav-label"><svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M14.8 9A2 2 0 0 0 13 8h-2a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4h-2a2 2 0 0 1-1.8-1"/><path d="M12 6v2m0 8v2"/></svg>Economia</span>
+      <span class="tab-badge" id="tabBadgeEconomy">0</span>
+    </button>
+    <button class="tab-btn" onclick="switchTab('broadcast')">
+      <span class="nav-label"><svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11l18-5v12L3 13v-2z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>Transmissão</span>
+    </button>
+
+    <div class="sidebar-section-label">GESTÃO</div>
+    <button class="tab-btn" onclick="switchTab('commands')">
+      <span class="nav-label"><svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>Comandos</span>
+      <span class="tab-badge" id="tabBadgeCmds">0</span>
+    </button>
+    <button class="tab-btn" onclick="switchTab('logs')">
+      <span class="nav-label"><svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>Logs ao Vivo</span>
+    </button>
+    <button class="tab-btn" onclick="switchTab('announcer')">
+      <span class="nav-label"><svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>Auto-Anúncio</span>
+    </button>
+    <button class="tab-btn" onclick="switchTab('system')">
+      <span class="nav-label"><svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.4 1.12H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Sistema & QR</span>
+    </button>
+
+    <div class="sidebar-backup-card">
+      <div style="font-size: 0.75rem; font-weight: 700; margin-bottom: 0.25rem;">Backup & Nuvem</div>
+      <div style="font-size: 0.69rem; color: var(--text-dim); margin-bottom: 0.6rem; line-height: 1.35;">
+        Exporte todas as configurações, VIPs e filtros de grupos em JSON.
+      </div>
+      <button class="btn btn-secondary" onclick="downloadSystemBackup()" style="width: 100%; font-size: 0.74rem; padding: 0.42rem 0.6rem;">
+        Exportar Backup
+      </button>
+    </div>
+  </nav>
+
+  <!-- MAIN CONTENT -->
+  <main>
+
+    <!-- TAB 1: DASHBOARD -->
+    <section id="tab-dashboard" class="tab-content active">
+      <div class="page-head">
+        <div>
+          <h2>Painel Executivo</h2>
+          <p>Visão em tempo real da conexão, grupos, assinantes VIP e desempenho.</p>
+        </div>
+        <span class="badge badge-official" style="font-size: 0.72rem; padding: 0.3rem 0.7rem;">● Tempo real</span>
+      </div>
+
+      <div class="news-banner" id="newsBanner" style="display: none;">
+        <h3><span id="newsHeadline">Novidades do Bot</span></h3>
+        <ul id="newsList"></ul>
+      </div>
+
+      <div class="quick-actions-bar">
+        <button class="qa-pill" onclick="switchTab('groups')">Gerenciar Grupos</button>
+        <button class="qa-pill qa-warn" onclick="switchTab('groups'); setTimeout(() => openBadWordsModal(), 250)">Palavrões por Grupo</button>
+        <button class="qa-pill" onclick="switchTab('vips'); setTimeout(() => openAddVipModal(), 200)">Novo VIP</button>
+        <button class="qa-pill" onclick="switchTab('broadcast')">Transmitir Aviso</button>
+        <button class="qa-pill" onclick="switchTab('commands')">Catálogo de Comandos</button>
+        <button class="qa-pill" onclick="switchTab('logs')">Terminal Logs</button>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-card hero-card">
+          <div class="metric-header">
+            <span>OPERAÇÃO EM TEMPO REAL — VENOY BOT</span>
+            <div class="metric-icon" style="background: rgba(255,255,255,0.16); color: #fff;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            </div>
+          </div>
+          <div class="metric-value" id="dashStatus">Online</div>
+          <div class="metric-sub" id="dashPhone">Número: --</div>
+          <div class="hero-sub-grid">
+            <div class="hero-sub-box">
+              <div class="hero-sub-label">Grupos Conectados</div>
+              <div class="hero-sub-val" id="dashTotalGroups">0</div>
+            </div>
+            <div class="hero-sub-box">
+              <div class="hero-sub-label">Membros Alcançados</div>
+              <div class="hero-sub-val" id="dashTotalMembers">0</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-header">
+            <span>TEMPO ATIVO</span>
+            <div class="metric-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg></div>
+          </div>
+          <div class="metric-value" id="dashUptime">0m</div>
+          <div class="metric-sub" id="dashStartedAt">Iniciado em: --</div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-header">
+            <span>USUÁRIOS VIP</span>
+            <div class="metric-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 4l3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg></div>
+          </div>
+          <div class="metric-value" id="dashTotalVips">0</div>
+          <div class="metric-sub">Respostas instantâneas no PV</div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-header">
+            <span>MEMÓRIA RAM</span>
+            <div class="metric-icon">💾</div>
+          </div>
+          <div class="metric-value" id="dashRam">0 MB</div>
+          <div class="metric-sub">Processamento otimizado</div>
+        </div>
+
+        <div class="metric-card" onclick="switchTab('commands')" style="cursor: pointer;">
+          <div class="metric-header">
+            <span>COMANDOS DISPONÍVEIS</span>
+            <div class="metric-icon">🤖</div>
+          </div>
+          <div class="metric-value" id="dashTotalCmds">0</div>
+          <div class="metric-sub">Clique para abrir o catálogo</div>
+        </div>
+      </div>
+
+      <div class="section-label">⚡ Ações Rápidas do Administrador</div>
+      <div class="quick-actions">
+        <div class="action-btn" onclick="switchTab('broadcast')">
+          <span class="action-btn-icon">📢</span>
+          <div>
+            <div>Disparar Aviso</div>
+            <div style="font-size: 0.75rem; color: var(--text-dim);">Transmissão em massa</div>
+          </div>
+        </div>
+
+        <div class="action-btn" onclick="openSendMessageModal()">
+          <span class="action-btn-icon">💬</span>
+          <div>
+            <div>Mensagem Direta</div>
+            <div style="font-size: 0.75rem; color: var(--text-dim);">Enviar para qualquer número</div>
+          </div>
+        </div>
+
+        <div class="action-btn" onclick="openAddVipModal()">
+          <span class="action-btn-icon">➕</span>
+          <div>
+            <div>Cadastrar VIP</div>
+            <div style="font-size: 0.75rem; color: var(--text-dim);">Ativar usuário ou grupo</div>
+          </div>
+        </div>
+
+        <div class="action-btn" onclick="applyOfficialBrandingAll()">
+          <span class="action-btn-icon">✨</span>
+          <div>
+            <div>Marca Oficial</div>
+            <div style="font-size: 0.75rem; color: var(--text-dim);">Aplicar em todos os grupos</div>
+          </div>
+        </div>
+
+        <div class="action-btn" onclick="switchTab('logs')">
+          <span class="action-btn-icon">📟</span>
+          <div>
+            <div>Console de Logs</div>
+            <div style="font-size: 0.75rem; color: var(--text-dim);">Terminal em tempo real</div>
+          </div>
+        </div>
+
+        <div class="action-btn" onclick="switchTab('commands')">
+          <span class="action-btn-icon">🤖</span>
+          <div>
+            <div>Ver Comandos</div>
+            <div style="font-size: 0.75rem; color: var(--text-dim);">Catálogo interativo</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STATUS DA CONEXÃO & QR CODE SE OFFLINE -->
+      <div id="dashQrNotice" class="panel-box" style="display: none; border-color: var(--warning);">
+        <div style="display: flex; gap: 1rem; align-items: center;">
+          <div style="font-size: 2rem;">📸</div>
+          <div style="flex: 1;">
+            <h4 style="color: var(--warning); font-size: 1rem;">WhatsApp Desconectado ou Aguardando QR Code</h4>
+            <p style="font-size: 0.85rem; color: var(--text-muted);">Escaneie o QR Code na aba de Configurações para conectar o número ao bot.</p>
+          </div>
+          <button class="btn btn-primary" onclick="switchTab('system')">Abrir QR Code</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: GRUPOS -->
+    <section id="tab-groups" class="tab-content">
+      <div class="toolbar">
+        <input
+          type="text"
+          class="search-input"
+          id="searchGroupsInput"
+          placeholder="🔍 Buscar por nome do grupo ou JID..."
+          oninput="filterGroups()"
+        />
+
+        <div class="filters">
+          <button class="filter-btn active" onclick="setGroupFilter('all')">Todos (<span id="countAll">0</span>)</button>
+          <button class="filter-btn" onclick="setGroupFilter('official')">💎 Oficiais (<span id="countOfficial">0</span>)</button>
+          <button class="filter-btn" onclick="setGroupFilter('vip')">🏰 VIPs (<span id="countVip">0</span>)</button>
+          <button class="filter-btn" onclick="setGroupFilter('admin')">👑 Sou Admin (<span id="countAdmin">0</span>)</button>
+          <button class="filter-btn" onclick="setGroupFilter('ghost')">⚠️ Fantasmas (<span id="countGhost">0</span>)</button>
+          <div style="display: flex; gap: 0.5rem; margin-left: auto; flex-wrap: wrap;">
+            <button class="btn btn-badwords" onclick="openBadWordsModal()" style="font-size: 0.78rem; padding: 0.4rem 0.75rem;" title="Gerenciar palavrões proibidos por grupo">
+              Palavrões por Grupo
+            </button>
+            <button class="btn btn-secondary" onclick="syncGroups(false)" style="font-size: 0.78rem; padding: 0.4rem 0.75rem;" title="Sincronizar grupos reais via WhatsApp">
+              Sincronizar
+            </button>
+            <button class="btn btn-danger" onclick="syncGroups(true)" style="font-size: 0.78rem; padding: 0.4rem 0.75rem;" title="Limpar grupos fantasmas onde o bot não está">
+              Limpar Fantasmas
+            </button>
+            <button class="btn btn-primary" onclick="applyOfficialBrandingAll()" style="font-size: 0.78rem; padding: 0.4rem 0.75rem;">
+              Marca Oficial
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="groups-grid" id="groupsGrid">
+        <div class="empty-state">
+          <div class="empty-state-icon">⏳</div>
+          <p>Carregando grupos do WhatsApp...</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: VIPS -->
+    <section id="tab-vips" class="tab-content">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
+        <div>
+          <h2 style="font-size: 1.25rem;">Gestão de VIPs & Planos Ativos</h2>
+          <p style="font-size: 0.85rem; color: var(--text-muted);">Comandos liberados no privado, fila prioritária sem delay e envio de notificação no WhatsApp.</p>
+        </div>
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+          <button class="btn btn-primary" onclick="openAddVipModal()">
+            ➕ Adicionar Usuário VIP
+          </button>
+          <button class="btn btn-secondary" onclick="openAddVipGroupModal()">
+            🏰 Adicionar Grupo VIP
+          </button>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr; gap: 1.5rem;">
+        <!-- TABELA DE USUÁRIOS VIP -->
+        <div class="table-container">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+            <h3 style="font-size: 1rem;">👤 Usuários VIP Ativos (<span id="countVipUsers">0</span>)</h3>
+            <span style="font-size: 0.75rem; color: var(--text-muted);">Reconhece com e sem nono dígito automaticamente</span>
+          </div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Nome</th>
+                <th>Telefone / Identificador</th>
+                <th>Plano Ativo</th>
+                <th>Adicionado em</th>
+                <th style="text-align: right;">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="vipUsersTableBody">
+              <tr><td colspan="5" class="empty-state">Nenhum VIP cadastrado.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- TABELA DE GRUPOS VIP -->
+        <div class="table-container">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+            <h3 style="font-size: 1rem;">🏰 Grupos VIP Registrados (<span id="countVipGroups">0</span>)</h3>
+            <span style="font-size: 0.75rem; color: var(--text-muted);">Grupos com acesso 100% liberado</span>
+          </div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Nome do Grupo</th>
+                <th>JID do WhatsApp</th>
+                <th>Plano</th>
+                <th>Data de Registro</th>
+                <th style="text-align: right;">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="vipGroupsTableBody">
+              <tr><td colspan="5" class="empty-state">Nenhum grupo VIP registrado.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: ECONOMIA & vCoins -->
+    <section id="tab-economy" class="tab-content">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
+        <div>
+          <h2 style="font-size: 1.25rem;">Economia & Banco Central vCoins</h2>
+          <p style="font-size: 0.85rem; color: var(--text-muted);">Acompanhe o ranking dos mais ricos, volume circulante em carteiras/bancos e ajuste saldos manualmente.</p>
+        </div>
+        <div style="display: flex; gap: 0.5rem;">
+          <button class="btn btn-primary" onclick="openAdjustModal()">
+            ⚡ Conceder / Ajustar vCoins
+          </button>
+        </div>
+      </div>
+
+      <!-- METRICS GRID DA ECONOMIA -->
+      <div class="metrics-grid" style="margin-bottom: 1.5rem;">
+        <div class="metric-card">
+          <div class="metric-header">
+            <span>TOTAL CIRCULANTE</span>
+            <div class="metric-icon">🪙</div>
+          </div>
+          <div class="metric-value" id="ecoTotalCirculating">🪙 0</div>
+          <div class="metric-sub" id="ecoCirculatingSub">Carteiras: 0 | Bancos: 0</div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-header">
+            <span>CONTAS REGISTRADAS</span>
+            <div class="metric-icon">👥</div>
+          </div>
+          <div class="metric-value" id="ecoTotalAccounts">0</div>
+          <div class="metric-sub">Usuários ativos na economia</div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-header">
+            <span>MAIOR FORTUNA</span>
+            <div class="metric-icon">👑</div>
+          </div>
+          <div class="metric-value" id="ecoRichestAmount">🪙 0</div>
+          <div class="metric-sub" id="ecoRichestUser">Nenhum membro</div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-header">
+            <span>NÍVEL MÉDIO</span>
+            <div class="metric-icon">🆙</div>
+          </div>
+          <div class="metric-value" id="ecoAvgLevel">Lvl 1.0</div>
+          <div class="metric-sub">Progressão geral da comunidade</div>
+        </div>
+      </div>
+
+      <!-- TABELA DO RANKING -->
+      <div class="table-container">
+        <div class="toolbar" style="margin-bottom: 1rem;">
+          <h3 style="font-size: 1rem;">🏆 Ranking dos Membros Mais Ricos (<span id="ecoRankingCount">0</span>)</h3>
+          <input
+            type="text"
+            class="search-input"
+            id="searchEconomyInput"
+            placeholder="Buscar por nome ou número..."
+            oninput="renderEconomy()"
+          />
+        </div>
+
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th style="width: 60px;">Posição</th>
+              <th>Membro</th>
+              <th>WhatsApp / ID</th>
+              <th>Nível & XP</th>
+              <th>💵 Carteira</th>
+              <th>🏦 No Banco</th>
+              <th>💎 Patrimônio Total</th>
+              <th>Título & Emblemas</th>
+              <th style="text-align: right;">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="economyTableBody">
+            <tr><td colspan="9" class="empty-state">Carregando dados da economia...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- GRID DE CONQUISTAS GLOBAIS & FEED DE TRANSAÇÕES -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-top: 1.5rem;">
+        <!-- BOX 1: CONQUISTAS E MEDALHAS GLOBAIS -->
+        <div class="panel-box">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+            <h3 style="font-size: 1.05rem;">🎖️ Galeria de Conquistas & Emblemas (<span id="ecoAchievementsCount">0</span>)</h3>
+            <span class="badge badge-admin">Sistema de Prestígio</span>
+          </div>
+          <div id="ecoAchievementsGrid" style="display: grid; grid-template-columns: 1fr; gap: 0.65rem; max-height: 480px; overflow-y: auto; padding-right: 0.5rem;">
+            <div class="empty-state">Carregando medalhas e conquistas...</div>
+          </div>
+        </div>
+
+        <!-- BOX 2: FEED DE TRANSAÇÕES & SUBMUNDO -->
+        <div class="panel-box">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+            <h3 style="font-size: 1.05rem;">⚡ Atividades Financeiras & Submundo</h3>
+            <span class="badge badge-official">Feed em Tempo Real</span>
+          </div>
+          <div id="ecoTransactionsList" style="display: flex; flex-direction: column; gap: 0.65rem; max-height: 480px; overflow-y: auto; padding-right: 0.5rem;">
+            <div class="empty-state">Nenhuma atividade recente registrada.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: TRANSMISSÃO & MENSAGENS -->
+    <section id="tab-broadcast" class="tab-content">
+      <div style="margin-bottom: 1.5rem;">
+        <h2 style="font-size: 1.25rem;">Transmissão & Disparador de Mensagens</h2>
+        <p style="font-size: 0.85rem; color: var(--text-muted);">Envie avisos em massa com proteção anti-ban ou envie mensagens pontuais diretamente do painel.</p>
+      </div>
+
+      <div class="broadcast-grid">
+        <!-- BOX 1: TRANSMISSÃO EM MASSA -->
+        <div class="panel-box">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h3 style="font-size: 1.05rem;">📣 Transmissão em Massa (Broadcast Seguro)</h3>
+            <span class="badge badge-official">Anti-Ban Ativo</span>
+          </div>
+
+          <div class="form-group">
+            <label>Destino da Transmissão:</label>
+            <select class="form-control" id="broadcastTarget">
+              <option value="grupos">👥 Todos os Grupos (Recomendado)</option>
+              <option value="pv">👤 Apenas Contatos no Privado (PV)</option>
+              <option value="todos">🌐 Todos os Grupos e Usuários Cadastrados</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <label>Texto da Mensagem:</label>
+              <button class="btn btn-secondary" onclick="loadDefaultAnnouncementText()" style="font-size: 0.72rem; padding: 0.2rem 0.5rem;">
+                📝 Carregar Texto Padrão
+              </button>
+            </div>
+            <textarea class="form-control" id="broadcastText" placeholder="Digite aqui o comunicado oficial que será enviado..."></textarea>
+          </div>
+
+          <div style="display: flex; gap: 0.75rem; align-items: center;">
+            <button class="btn btn-primary" id="btnStartBroadcast" onclick="startBroadcast()" style="flex: 1;">
+              🚀 Iniciar Transmissão Segura
+            </button>
+            <button class="btn btn-danger" id="btnCancelBroadcast" onclick="cancelBroadcastAction()" style="display: none;">
+              🛑 Cancelar
+            </button>
+          </div>
+
+          <div id="broadcastStatusBox" style="display: none; background: #090e1a; padding: 0.75rem; border-radius: 8px; font-size: 0.85rem; border: 1px solid var(--border);">
+            ⏳ Transmissão em andamento... Acompanhe os envios pelo Console de Logs!
+          </div>
+        </div>
+
+        <!-- BOX 2: MENSAGEM DIRETA -->
+        <div class="panel-box">
+          <h3 style="font-size: 1.05rem;">💬 Enviar Mensagem Direta Instantânea</h3>
+          <p style="font-size: 0.85rem; color: var(--text-muted);">Envie uma mensagem no WhatsApp para qualquer número (com ou sem 9) ou JID de grupo.</p>
+
+          <div class="form-group">
+            <label>Número do Telefone ou JID:</label>
+            <input type="text" class="form-control" id="directTo" placeholder="Ex: 5538988557539 ou 21999999999 ou JID" />
+          </div>
+
+          <div class="form-group">
+            <label>Mensagem:</label>
+            <textarea class="form-control" id="directMessage" placeholder="Digite a mensagem para enviar diretamente no WhatsApp da pessoa..."></textarea>
+          </div>
+
+          <button class="btn btn-primary" onclick="sendDirectMessage()">
+            ✉️ Enviar Mensagem Agora
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: CENTRAL DE COMANDOS -->
+    <section id="tab-commands" class="tab-content">
+      <div class="toolbar">
+        <div>
+          <h2 style="font-size: 1.25rem;">Central de Comandos do Bot</h2>
+          <p style="font-size: 0.85rem; color: var(--text-muted);">Todos os comandos registrados, sintaxe e exemplos práticos de uso.</p>
+        </div>
+
+        <div class="filters">
+          <input
+            type="text"
+            class="search-input"
+            id="searchCmdsInput"
+            placeholder="🔍 Filtrar comando por nome ou descrição..."
+            oninput="filterCommands()"
+            style="max-width: 280px;"
+          />
+          <button class="filter-btn active" onclick="setCmdCategory('all')">Todos (<span id="cmdCountAll">0</span>)</button>
+          <button class="filter-btn" onclick="setCmdCategory('member')">👥 Membros (<span id="cmdCountMember">0</span>)</button>
+          <button class="filter-btn" onclick="setCmdCategory('admin')">🛡️ Admins (<span id="cmdCountAdmin">0</span>)</button>
+          <button class="filter-btn" onclick="setCmdCategory('owner')">👑 Dono (<span id="cmdCountOwner">0</span>)</button>
+        </div>
+      </div>
+
+      <div class="chip-row" id="cmdCategoryChips"></div>
+
+      <div class="commands-grid" id="commandsGrid">
+        <div class="empty-state">
+          <div class="empty-state-icon">⏳</div>
+          <p>Carregando catálogo de comandos...</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: TERMINAL DE LOGS -->
+    <section id="tab-logs" class="tab-content">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.75rem;">
+        <div>
+          <h2 style="font-size: 1.25rem;">Terminal de Logs ao Vivo</h2>
+          <p style="font-size: 0.85rem; color: var(--text-muted);">Monitore atividades, mensagens recebidas, comandos executados e avisos em tempo real.</p>
+        </div>
+
+        <div style="display: flex; gap: 0.5rem; align-items: center;">
+          <input
+            type="text"
+            class="search-input"
+            id="logFilterInput"
+            placeholder="Filtrar logs..."
+            oninput="renderLogs()"
+            style="max-width: 200px; padding: 0.35rem 0.7rem; font-size: 0.8rem;"
+          />
+          <label style="font-size: 0.8rem; display: flex; align-items: center; gap: 0.4rem; cursor: pointer; color: var(--text-muted);">
+            <input type="checkbox" id="autoScrollLogs" checked /> Auto-scroll
+          </label>
+          <button class="btn btn-secondary" onclick="fetchLogs()" style="font-size: 0.8rem; padding: 0.4rem 0.8rem;">
+            🔄 Atualizar
+          </button>
+          <button class="btn btn-danger" onclick="clearLogsAction()" style="font-size: 0.8rem; padding: 0.4rem 0.8rem;">
+            🗑️ Limpar
+          </button>
+        </div>
+      </div>
+
+      <div class="terminal-container">
+        <div class="terminal-header">
+          <div class="terminal-dots">
+            <div class="t-dot red"></div>
+            <div class="t-dot yellow"></div>
+            <div class="t-dot green"></div>
+          </div>
+          <span style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--text-muted);">
+            venoy-bot-console • <span id="logCountText">0 eventos</span>
+          </span>
+          <div class="live-dot">● Live Stream</div>
+        </div>
+        <div class="terminal-body" id="terminalBody">
+          <div class="log-line" style="color: var(--text-dim);">Aguardando eventos do bot...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 7: AUTO-ANÚNCIO -->
+    <section id="tab-announcer" class="tab-content">
+      <div style="max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 1.25rem;">
+        <div>
+          <h2 style="font-size: 1.25rem;">Auto-Anúncio & IA nos Grupos Oficiais</h2>
+          <p style="font-size: 0.85rem; color: var(--text-muted);">Divulgação automática de planos e respiro do grupo oficial para economizar mensagens e manter velocidade máxima.</p>
+        </div>
+
+        <div class="panel-box">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <div style="font-weight: 700; font-size: 1rem;">Auto-Anúncios Ativados</div>
+              <div style="font-size: 0.8rem; color: var(--text-muted);">Publica avisos periódicos exclusivamente nos grupos oficiais</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="announcerEnabled" />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="form-group">
+            <label>Intervalo entre anúncios (em minutos):</label>
+            <input type="number" class="form-control" id="announcerInterval" min="5" max="180" value="15" />
+            <span style="font-size: 0.75rem; color: var(--text-dim);">Recomendado: entre 10 e 30 minutos para evitar flood no grupo.</span>
+          </div>
+
+          <button class="btn btn-primary" onclick="saveAnnouncerConfig()">
+            💾 Salvar Configurações de Anúncio
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 8: SISTEMA & QR CODE -->
+    <section id="tab-system" class="tab-content">
+      <div style="max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 1.5rem;">
+        <div>
+          <h2 style="font-size: 1.25rem;">Configurações Globais & Conexão WhatsApp</h2>
+          <p style="font-size: 0.85rem; color: var(--text-muted);">Conexão via QR Code, privacidade, prefixo global e integrações.</p>
+        </div>
+
+        <!-- CARD DE QR CODE -->
+        <div class="panel-box" id="qrCodeCard">
+          <h3 style="font-size: 1.05rem;">📸 Conexão do WhatsApp via QR Code</h3>
+          <div id="qrConnectedBox" style="display: none; align-items: center; gap: 0.75rem; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); padding: 1rem; border-radius: 10px;">
+            <div style="font-size: 1.8rem;">✅</div>
+            <div>
+              <div style="font-weight: 700; color: #a7f3d0;">WhatsApp Conectado com Sucesso!</div>
+              <div style="font-size: 0.8rem; color: var(--text-muted);" id="qrConnectedPhone">Número ativo: --</div>
+            </div>
+          </div>
+
+          <div id="qrUnconnectedBox" style="display: flex; flex-direction: column; align-items: center; gap: 1rem; padding: 1.5rem 0;">
+            <div style="font-size: 0.85rem; color: var(--text-muted); text-align: center;">
+              Abra o WhatsApp no seu celular > <strong>Aparelhos Conectados</strong> > <strong>Conectar um aparelho</strong> e aponte a câmera:
+            </div>
+            <div id="qrImageContainer" style="background: white; padding: 12px; border-radius: 12px; display: flex; align-items: center; justify-content: center; min-width: 250px; min-height: 250px;">
+              <span style="color: #333; font-size: 0.85rem;">Gerando QR Code...</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- CONFIGURAÇÕES GERAIS -->
+        <div class="panel-box">
+          <h3 style="font-size: 1.05rem;">🔧 Configurações do Sistema</h3>
+
+          <div class="form-group">
+            <label>Prefixo Global do Bot:</label>
+            <input type="text" class="form-control" id="sysPrefix" value="/" readonly />
+            <span style="font-size: 0.75rem; color: var(--text-dim);">Definido em config.js (Aceita também /, ., !, #, =)</span>
+          </div>
+
+          <div class="form-group">
+            <label>Modo Privado / Chat de Testes (ONLY_CHAT_ID):</label>
+            <input type="text" class="form-control" id="sysOnlyChat" placeholder="Vazio = Liberado para todos os grupos" />
+            <span style="font-size: 0.75rem; color: var(--text-dim);">Preencha com um JID de grupo ou número para que o bot responda APENAS nesse chat de teste. Deixe vazio para funcionamento normal.</span>
+          </div>
+
+          <button class="btn btn-primary" onclick="saveGlobalConfig()">
+            💾 Salvar Configurações Globais
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL: ADICIONAR USUÁRIO VIP -->
+  <div class="modal-overlay" id="addVipModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-title">➕ Adicionar Usuário VIP</div>
+        <button class="modal-close" onclick="closeAddVipModal()">&times;</button>
+      </div>
+
+      <div class="form-group">
+        <label>Número de Telefone:</label>
+        <input type="text" class="form-control" id="newVipPhone" placeholder="Ex: 5538988557539 ou (38) 98855-7539" />
+        <span style="font-size: 0.75rem; color: var(--text-dim);">Padroniza automaticamente com e sem o 9º dígito!</span>
+      </div>
+
+      <div class="form-group">
+        <label>Nome do Usuário (Opcional):</label>
+        <input type="text" class="form-control" id="newVipName" placeholder="Ex: Sophia" />
+      </div>
+
+      <div class="form-group">
+        <label>Plano VIP:</label>
+        <select class="form-control" id="newVipTier">
+          <option value="privado">🌟 VIP Instantâneo Vitalício (PV) — R$ 5,99</option>
+          <option value="premium">✨ VIP Premium — R$ 9,99</option>
+          <option value="executive">🏰 VIP Executive (1 Grupo) — R$ 14,99</option>
+          <option value="venoy">💎 VIP Venoy Supremo (PV + 3 Grupos) — R$ 24,99</option>
+        </select>
+      </div>
+
+      <div style="display: flex; gap: 0.75rem; justify-content: flex-end; margin-top: 0.5rem;">
+        <button class="btn btn-secondary" onclick="closeAddVipModal()">Cancelar</button>
+        <button class="btn btn-primary" onclick="submitAddVipUser()">Salvar & Notificar no WhatsApp</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADICIONAR GRUPO VIP -->
+  <div class="modal-overlay" id="addVipGroupModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div class="modal-title">🏰 Adicionar Grupo VIP</div>
+        <button class="modal-close" onclick="closeAddVipGroupModal()">&times;</button>
+      </div>
+
+      <div class="form-group">
+        <label>JID do Grupo no WhatsApp:</label>
+        <input type="text" class="form-control" id="newVipGroupId" placeholder="Ex: 120363000000000000@g.us" />
+      </div>
+
+      <div class="form-group">
+        <label>Nome do Grupo:</label>
+        <input type="text" class="form-control" id="newVipGroupName" placeholder="Ex: Meu Grupo VIP" />
+      </div>
+
+      <div class="form-group">
+        <label>Plano do Grupo:</label>
+        <select class="form-control" id="newVipGroupTier">
+          <option value="executive">🏰 VIP Executive (1 Grupo Liberado)</option>
+          <option value="venoy">💎 VIP Supremo</option>
+        </select>
+      </div>
+
+      <div style="display: flex; gap: 0.75rem; justify-content: flex-end; margin-top: 0.5rem;">
+        <button class="btn btn-secondary" onclick="closeAddVipGroupModal()">Cancelar</button>
+        <button class="btn btn-primary" onclick="submitAddVipGroup()">Adicionar Grupo VIP</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: AJUSTAR SALDO vCoins -->
+  <div class="modal" id="adjustEconomyModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 style="font-size: 1.15rem;">⚡ Conceder / Ajustar vCoins</h3>
+        <button class="modal-close" onclick="closeAdjustModal()">×</button>
+      </div>
+
+      <div class="form-group">
+        <label>Número do Usuário (WhatsApp):</label>
+        <input type="text" class="form-control" id="ecoAdjustUserId" placeholder="Ex: 5511999999999" />
+      </div>
+
+      <div class="form-group">
+        <label>Quantidade de vCoins (Positivo para conceder, negativo para debitar):</label>
+        <input type="number" class="form-control" id="ecoAdjustAmount" placeholder="Ex: 5000 ou -1000" />
+      </div>
+
+      <div class="form-group">
+        <label>Motivo do Ajuste (Opcional):</label>
+        <input type="text" class="form-control" id="ecoAdjustReason" placeholder="Ex: Bônus de Evento / Ajuste de Suporte" />
+      </div>
+
+      <div style="display: flex; gap: 0.75rem; justify-content: flex-end; margin-top: 0.5rem; margin-bottom: 1.25rem;">
+        <button class="btn btn-secondary" onclick="closeAdjustModal()">Cancelar</button>
+        <button class="btn btn-primary" onclick="submitAdjustEconomy()">Salvar Saldo</button>
+      </div>
+
+      <!-- SEÇÃO DE CONCESSÃO DE EMBLEMA -->
+      <div style="padding-top: 1rem; border-top: 1px solid var(--border);">
+        <label style="font-weight: 700; color: #38bdf8; font-size: 0.88rem;">🎖️ Gerenciar Emblemas & Conquistas:</label>
+        <div style="display: flex; gap: 0.5rem; margin-top: 0.5rem; flex-wrap: wrap;">
+          <select class="form-control" id="ecoBadgeSelect" style="flex: 1; min-width: 200px;">
+            <option value="">Selecione um Emblema...</option>
+          </select>
+          <button class="btn btn-primary" onclick="submitGrantBadge('grant')" style="padding: 0.4rem 0.85rem; font-size: 0.82rem;">
+            ➕ Conceder
+          </button>
+          <button class="btn btn-secondary" onclick="submitGrantBadge('revoke')" style="padding: 0.4rem 0.85rem; font-size: 0.82rem; color: #ef4444;">
+            🗑️ Revogar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: EDITAR / REMOVER CONTA COMPLETA (ECONOMIA) -->
+  <div class="modal" id="editEconomyUserModal">
+    <div class="modal-content" style="max-width: 520px;">
+      <div class="modal-header">
+        <h3 style="font-size: 1.15rem; color: #f8fafc;">✏️ Editar Conta da Economia (vCoins)</h3>
+        <button class="modal-close" onclick="closeEditUserEconomyModal()">×</button>
+      </div>
+
+      <div class="form-group">
+        <label>Número do WhatsApp / ID:</label>
+        <input type="text" class="form-control" id="editEcoUserId" readonly style="background: rgba(0,0,0,0.3); opacity: 0.85; font-family: var(--font-mono);" />
+      </div>
+
+      <div class="form-group">
+        <label>Nome do Membro (Identificação):</label>
+        <input type="text" class="form-control" id="editEcoName" placeholder="Ex: Paulo Venoy" />
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+        <div class="form-group">
+          <label>💵 Carteira (🪙 vCoins):</label>
+          <input type="number" class="form-control" id="editEcoWallet" min="0" />
+        </div>
+        <div class="form-group">
+          <label>🏦 No Banco (🪙 vCoins):</label>
+          <input type="number" class="form-control" id="editEcoBank" min="0" />
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+        <div class="form-group">
+          <label>🆙 Nível (Level):</label>
+          <input type="number" class="form-control" id="editEcoLevel" min="1" />
+        </div>
+        <div class="form-group">
+          <label>⚡ Experiência (XP):</label>
+          <input type="number" class="form-control" id="editEcoXp" min="0" />
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 0.75rem; justify-content: space-between; align-items: center; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border);">
+        <button class="btn btn-danger" style="font-size: 0.82rem; padding: 0.45rem 0.85rem;" onclick="deleteUserEconomyFromModal()">
+          🗑️ Excluir Conta
+        </button>
+        <div style="display: flex; gap: 0.5rem;">
+          <button class="btn btn-secondary" style="font-size: 0.82rem; padding: 0.45rem 0.85rem;" onclick="closeEditUserEconomyModal()">Cancelar</button>
+          <button class="btn btn-primary" style="font-size: 0.82rem; padding: 0.45rem 0.85rem;" onclick="submitEditUserEconomy()">💾 Salvar Dados</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: GERENCIAR PALAVRÕES PROIBIDOS POR GRUPO -->
+  <div class="modal-overlay" id="badWordsModal" onclick="if(event.target===this) closeBadWordsModal()">
+    <div class="modal-box" style="max-width: 600px; width: 95%; max-height: 90vh; overflow-y: auto;">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title">🤬 Palavrões Proibidos por Grupo</div>
+          <div style="font-size: 0.78rem; color: var(--text-dim); margin-top: 0.15rem;">
+            Configure palavras bloqueadas e punições exclusivas para cada grupo
+          </div>
+        </div>
+        <button class="modal-close" onclick="closeBadWordsModal()">✕</button>
+      </div>
+
+      <div class="form-group">
+        <label>👥 Selecionar Grupo:</label>
+        <select class="form-control" id="bwGroupSelect" onchange="loadBadWordsForSelectedGroup(this.value)"></select>
+      </div>
+
+      <div style="display: flex; align-items: center; justify-content: space-between; padding: 0.75rem 0.9rem; border-radius: 12px; border: 1px solid var(--border); background: rgba(255,255,255,0.03); margin-bottom: 1rem;">
+        <div>
+          <div style="font-weight: 700; font-size: 0.88rem;">🛡️ Ativar Filtro neste Grupo</div>
+          <div style="font-size: 0.74rem; color: var(--text-dim);">Monitora mensagens em tempo real (admins e dono são isentos)</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="bwActiveToggle" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="form-group">
+        <label>⚡ Ação ao Detectar Palavrão:</label>
+        <div class="bw-action-grid" id="bwActionGrid">
+          <button type="button" class="bw-action-card" data-action="delete" onclick="selectBadWordAction('delete')">
+            <div class="bw-action-title">🗑️ Apagar + Avisar</div>
+            <div class="bw-action-desc">Remove a mensagem e alerta no chat</div>
+          </button>
+          <button type="button" class="bw-action-card" data-action="warn" onclick="selectBadWordAction('warn')">
+            <div class="bw-action-title">⚠️ Advertência (Warn)</div>
+            <div class="bw-action-desc">Apaga e aplica warn (remove ao atingir limite)</div>
+          </button>
+          <button type="button" class="bw-action-card" data-action="mute" onclick="selectBadWordAction('mute')">
+            <div class="bw-action-title">🔇 Silenciar (Mute)</div>
+            <div class="bw-action-desc">Apaga e silencia o membro no grupo</div>
+          </button>
+          <button type="button" class="bw-action-card" data-action="remove" onclick="selectBadWordAction('remove')">
+            <div class="bw-action-title">🚪 Remover na Hora</div>
+            <div class="bw-action-desc">Apaga e expulsa imediatamente do grupo</div>
+          </button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.4rem; gap: 0.5rem; flex-wrap: wrap;">
+          <label style="margin: 0;">📝 Palavras Proibidas (<span id="bwWordCount">0</span>):</label>
+          <div style="display: flex; gap: 0.4rem;">
+            <button type="button" class="btn btn-secondary" style="font-size: 0.72rem; padding: 0.28rem 0.6rem;" onclick="importDefaultBadWords()">
+              ✨ Importar Padrão PT-BR
+            </button>
+            <button type="button" class="btn btn-danger" style="font-size: 0.72rem; padding: 0.28rem 0.6rem;" onclick="clearGroupBadWords()">
+              🗑️ Limpar
+            </button>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 0.5rem; margin-bottom: 0.65rem;">
+          <input
+            type="text"
+            class="form-control"
+            id="bwNewWordInput"
+            placeholder="Digite uma ou mais palavras separadas por vírgula e aperte Enter..."
+            onkeydown="if(event.key==='Enter'){ event.preventDefault(); addBadWordsFromInput(); }"
+          />
+          <button type="button" class="btn btn-primary" style="white-space: nowrap; padding: 0.45rem 0.9rem;" onclick="addBadWordsFromInput()">
+            ➕ Adicionar
+          </button>
+        </div>
+
+        <div class="bw-chips-box" id="bwChipsContainer">
+          <span style="font-size: 0.78rem; color: var(--text-dim);">Nenhuma palavra exclusiva cadastrada neste grupo.</span>
+        </div>
+      </div>
+
+      <div style="display: flex; align-items: center; justify-content: space-between; padding: 0.65rem 0.85rem; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 1rem;">
+        <div>
+          <div style="font-weight: 600; font-size: 0.82rem;">🌐 Incluir lista global padrão do bot</div>
+          <div style="font-size: 0.72rem; color: var(--text-dim);">Se desativado, usa apenas as palavras listadas acima neste grupo</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="bwUseGlobalToggle" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="form-group">
+        <label>💬 Mensagem de Aviso Personalizada (opcional):</label>
+        <input
+          type="text"
+          class="form-control"
+          id="bwCustomMessageInput"
+          placeholder="Ex: 🤬 Linguagem imprópria não é permitida neste grupo!"
+        />
+      </div>
+
+      <div style="display: flex; gap: 0.6rem; justify-content: flex-end; margin-top: 1.25rem; padding-top: 0.9rem; border-top: 1px solid var(--border);">
+        <button type="button" class="btn btn-secondary" onclick="closeBadWordsModal()">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="bwSaveBtn" onclick="saveBadWordsModal()">💾 Salvar Filtro do Grupo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: EDITAR TUDO DO GRUPO -->
+  <div class="modal-overlay" id="groupDetailsModal" onclick="if(event.target===this) closeGroupDetailsModal()">
+    <div class="modal-box" style="max-width: 680px; width: 95%; max-height: 92vh; overflow-y: auto;">
+      <div class="modal-header">
+        <div style="display: flex; align-items: center; gap: 0.85rem;">
+          <div class="group-avatar" id="gdAvatarBox" style="width: 52px; height: 52px; font-size: 1.4rem;">
+            <span>👥</span>
+          </div>
+          <div>
+            <div class="modal-title" id="gdTitle">Grupo</div>
+            <div style="font-size: 0.76rem; color: var(--text-dim);" id="gdSubtitle">JID • 0 membros</div>
+            <div class="badges-row" id="gdBadges" style="margin-top: 0.3rem;"></div>
+          </div>
+        </div>
+        <button class="modal-close" onclick="closeGroupDetailsModal()">✕</button>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 0.6rem; margin-bottom: 1rem;">
+        <label class="toggle-item" style="cursor: pointer;">
+          <span>👋 Boas-Vindas</span>
+          <label class="switch"><input type="checkbox" id="gdWelcome" /><span class="slider"></span></label>
+        </label>
+        <label class="toggle-item" style="cursor: pointer;">
+          <span>🚪 Despedida</span>
+          <label class="switch"><input type="checkbox" id="gdExit" /><span class="slider"></span></label>
+        </label>
+        <label class="toggle-item" style="cursor: pointer;">
+          <span>🛡️ Anti-Link</span>
+          <label class="switch"><input type="checkbox" id="gdAntiLink" /><span class="slider"></span></label>
+        </label>
+        <label class="toggle-item" style="cursor: pointer;">
+          <span>🎨 Auto-Figurinha</span>
+          <label class="switch"><input type="checkbox" id="gdAutoSticker" /><span class="slider"></span></label>
+        </label>
+        <label class="toggle-item" style="cursor: pointer;">
+          <span>🚫 Bloq. Stickers</span>
+          <label class="switch"><input type="checkbox" id="gdBlockStickers" /><span class="slider"></span></label>
+        </label>
+        <label class="toggle-item" style="cursor: pointer;">
+          <span>👑 Só Admins</span>
+          <label class="switch"><input type="checkbox" id="gdOnlyAdmins" /><span class="slider"></span></label>
+        </label>
+        <label class="toggle-item" style="cursor: pointer;">
+          <span>💬 Conversa IA</span>
+          <label class="switch"><input type="checkbox" id="gdChatter" /><span class="slider"></span></label>
+        </label>
+        <label class="toggle-item" style="cursor: pointer;">
+          <span>🤬 Antipalavrão</span>
+          <label class="switch"><input type="checkbox" id="gdBadWords" /><span class="slider"></span></label>
+        </label>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr 110px; gap: 0.65rem; margin-bottom: 0.85rem;">
+        <div class="form-group" style="margin: 0;">
+          <label>📦 Pacote Figurinha:</label>
+          <input type="text" class="form-control" id="gdPack" placeholder="ig: @paulovenoy" />
+        </div>
+        <div class="form-group" style="margin: 0;">
+          <label>👤 Autor Figurinha:</label>
+          <input type="text" class="form-control" id="gdAuthor" placeholder="venoystudio.online" />
+        </div>
+        <div class="form-group" style="margin: 0;">
+          <label>⚡ Prefixo:</label>
+          <input type="text" class="form-control" id="gdPrefix" placeholder="/" maxlength="3" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>👋 Mensagem Personalizada de Boas-Vindas (opcional):</label>
+        <textarea class="form-control" id="gdCustomWelcome" rows="2" placeholder="Use {user} ou @membro para mencionar..."></textarea>
+      </div>
+
+      <div class="form-group">
+        <label>🚪 Mensagem Personalizada de Despedida (opcional):</label>
+        <textarea class="form-control" id="gdCustomExit" rows="2" placeholder="Mensagem ao sair do grupo..."></textarea>
+      </div>
+
+      <div style="display: flex; gap: 0.55rem; justify-content: space-between; align-items: center; margin-top: 1.2rem; padding-top: 0.9rem; border-top: 1px solid var(--border); flex-wrap: wrap;">
+        <div style="display: flex; gap: 0.5rem;">
+          <button type="button" class="btn btn-badwords" style="font-size: 0.78rem; padding: 0.45rem 0.75rem;" onclick="const id=currentGdGroupId; closeGroupDetailsModal(); openBadWordsModal(id);">
+            🤬 Gerenciar Palavrões
+          </button>
+          <button type="button" class="btn btn-secondary" style="font-size: 0.78rem; padding: 0.45rem 0.75rem;" onclick="const id=currentGdGroupId; closeGroupDetailsModal(); openSendMessageModal(id);">
+            💬 Enviar Msg
+          </button>
+        </div>
+        <div style="display: flex; gap: 0.5rem;">
+          <button type="button" class="btn btn-secondary" onclick="closeGroupDetailsModal()">Fechar</button>
+          <button type="button" class="btn btn-primary" id="gdSaveBtn" onclick="saveGroupDetailsModal()">💾 Salvar Tudo</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: EDITAR TUDO DO USUÁRIO -->
+  <div class="modal-overlay" id="userDetailsModal" onclick="if(event.target===this) closeUserDetailsModal()">
+    <div class="modal-box" style="max-width: 560px; width: 95%; max-height: 92vh; overflow-y: auto;">
+      <div class="modal-header">
+        <div style="display: flex; align-items: center; gap: 0.85rem;">
+          <div class="user-avatar-sm" id="udAvatarBox" style="width: 50px; height: 50px; font-size: 1.1rem; border-radius: 14px;">
+            <span>👤</span>
+          </div>
+          <div>
+            <div class="modal-title" id="udTitle">Usuário</div>
+            <div style="font-size: 0.76rem; color: var(--text-dim);" id="udSubtitle">Telefone / JID</div>
+          </div>
+        </div>
+        <button class="modal-close" onclick="closeUserDetailsModal()">✕</button>
+      </div>
+
+      <div class="form-group">
+        <label>👤 Nome do Usuário:</label>
+        <input type="text" class="form-control" id="udName" placeholder="Nome exibido no painel" />
+      </div>
+
+      <div style="display: flex; align-items: center; justify-content: space-between; padding: 0.75rem 0.9rem; border-radius: 12px; border: 1px solid var(--border); background: rgba(255,255,255,0.03); margin-bottom: 0.85rem;">
+        <div>
+          <div style="font-weight: 700; font-size: 0.86rem;">👑 Assinatura VIP Ativa</div>
+          <div style="font-size: 0.72rem; color: var(--text-dim);">Libera figurinhas no PV, /som e benefícios do plano</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="udIsVip" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="form-group">
+        <label>💎 Plano VIP:</label>
+        <select class="form-control" id="udVipTier">
+          <option value="privado">🌟 VIP Privado Vitalício (R$ 7,99)</option>
+          <option value="oficial">✨ VIP Privado + Grupo Oficial (R$ 13,99)</option>
+          <option value="grupo">🏰 VIP Bot no Grupo (R$ 17,99)</option>
+          <option value="supremo">🖥️ VIP Supremo + Servidor (R$ 24,99)</option>
+        </select>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem;">
+        <div class="form-group">
+          <label>💵 Carteira (vCoins):</label>
+          <input type="number" class="form-control" id="udWallet" min="0" />
+        </div>
+        <div class="form-group">
+          <label>🏦 Banco (vCoins):</label>
+          <input type="number" class="form-control" id="udBank" min="0" />
+        </div>
+        <div class="form-group">
+          <label>🆙 Nível:</label>
+          <input type="number" class="form-control" id="udLevel" min="1" />
+        </div>
+        <div class="form-group">
+          <label>⚡ XP:</label>
+          <input type="number" class="form-control" id="udXp" min="0" />
+        </div>
+      </div>
+
+      <div id="udBadgesBox" style="margin-bottom: 1rem;"></div>
+
+      <div style="display: flex; gap: 0.55rem; justify-content: space-between; align-items: center; margin-top: 1.15rem; padding-top: 0.9rem; border-top: 1px solid var(--border); flex-wrap: wrap;">
+        <button type="button" class="btn btn-secondary" style="font-size: 0.78rem; padding: 0.45rem 0.75rem;" onclick="const jid=currentUdJid; closeUserDetailsModal(); openSendMessageModal(jid);">
+          💬 Mensagem no WhatsApp
+        </button>
+        <div style="display: flex; gap: 0.5rem;">
+          <button type="button" class="btn btn-secondary" onclick="closeUserDetailsModal()">Cancelar</button>
+          <button type="button" class="btn btn-primary" id="udSaveBtn" onclick="saveUserDetailsModal()">💾 Salvar Usuário</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let globalStatus = null;
+    let groupsData = [];
+    let currentGroupFilter = "all";
+    let vipsData = { users: [], groups: [] };
+    let commandsData = [];
+    let currentCmdCategory = "all";
+    let currentCmdSubcategory = "all";
+    let commandsMeta = { categories: [], byCategory: {} };
+    let logsData = [];
+    let economyData = { stats: {}, ranking: [] };
+
+    // TEMA
+    function applyTheme(theme) {
+      const light = theme === "light";
+      document.body.classList.toggle("light", light);
+      const btn = document.getElementById("themeToggle");
+      if (btn) btn.innerHTML = light ? "☀️ Claro" : "🌙 Escuro";
+    }
+    function toggleTheme() {
+      const next = document.body.classList.contains("light") ? "dark" : "light";
+      try { localStorage.setItem("venoy-theme", next); } catch (e) {}
+      applyTheme(next);
+    }
+    try {
+      const saved = localStorage.getItem("venoy-theme");
+      if (saved) applyTheme(saved);
+    } catch (e) {}
+
+    // NOVIDADES
+    async function loadNews() {
+      try {
+        const res = await fetch("/api/news");
+        const data = await res.json();
+        if (!data.success || !data.news) return;
+        const banner = document.getElementById("newsBanner");
+        const headline = document.getElementById("newsHeadline");
+        const list = document.getElementById("newsList");
+        if (!banner || !list) return;
+        headline.innerText = `${data.news.headline} — v${data.news.version}`;
+        list.innerHTML = (data.news.items || [])
+          .map((item) => `<li>${escapeHtml(item.replace(/\*/g, ""))}</li>`)
+          .join("");
+        banner.style.display = "block";
+      } catch (e) {}
+    }
+
+    // TABS
+    function switchTab(tabId) {
+      document.querySelectorAll(".tab-btn").forEach((btn) => btn.classList.remove("active"));
+      document.querySelectorAll(".tab-content").forEach((c) => c.classList.remove("active"));
+
+      const targetBtn = Array.from(document.querySelectorAll(".tab-btn")).find((b) =>
+        b.getAttribute("onclick")?.includes(tabId)
+      );
+      if (targetBtn) targetBtn.classList.add("active");
+
+      const targetContent = document.getElementById("tab-" + tabId);
+      if (targetContent) targetContent.classList.add("active");
+
+      if (tabId === "groups") loadGroups();
+      if (tabId === "vips") loadVips();
+      if (tabId === "economy") loadEconomy();
+      if (tabId === "logs") fetchLogs();
+      if (tabId === "commands") loadCommands();
+      if (tabId === "system") loadGlobalConfig();
+
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // UI: altura real do header para fixar a barra de abas logo abaixo dele
+    function syncHeaderHeight() {
+      const header = document.querySelector("header");
+      if (header) {
+        document.documentElement.style.setProperty("--header-h", header.offsetHeight + "px");
+      }
+    }
+    window.addEventListener("resize", syncHeaderHeight);
+    window.addEventListener("load", syncHeaderHeight);
+    syncHeaderHeight();
+
+    // UI: fecha modais com ESC e clique no overlay
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") {
+        document.querySelectorAll(".modal-overlay.show, .modal.active").forEach((m) => {
+          m.classList.remove("show");
+          m.classList.remove("active");
+        });
+      }
+    });
+    document.addEventListener("click", (e) => {
+      if (e.target.classList && (e.target.classList.contains("modal-overlay") || e.target.classList.contains("modal"))) {
+        e.target.classList.remove("show");
+        e.target.classList.remove("active");
+      }
+    });
+
+    // TOAST
+    let toastTimer = null;
+    function showToast(message, type = "success") {
+      const toast = document.getElementById("toast");
+      toast.innerText = (type === "success" ? "✅ " : "⚠️ ") + message;
+      toast.className = "toast";
+      void toast.offsetWidth; // reinicia a animação mesmo em chamadas rápidas
+      toast.className = `toast ${type} show`;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.className = "toast"; }, 3500);
+    }
+
+    // LOAD ALL DATA
+    async function loadAllData() {
+      await loadStatus();
+      await loadGroups();
+      await loadVips();
+      await loadEconomy();
+      await loadCommands();
+      await loadAnnouncer();
+      await fetchLogs();
+      await loadNews();
+    }
+
+    // STATUS
+    async function loadStatus() {
+      try {
+        const res = await fetch("/api/status");
+        const data = await res.json();
+        if (data.success) {
+          globalStatus = data;
+          document.getElementById("botVersion").innerText = "v" + data.bot.version;
+          const isConnected = data.bot.connected;
+
+          const dot = document.getElementById("statusDot");
+          const text = document.getElementById("statusText");
+          if (isConnected) {
+            dot.className = "status-dot";
+            text.innerText = "Online (+" + (data.bot.phone || "Conectado") + ")";
+            document.getElementById("dashStatus").innerText = "Online";
+            document.getElementById("dashPhone").innerText = "Número: +" + (data.bot.phone || "--");
+            document.getElementById("dashQrNotice").style.display = "none";
+            document.getElementById("qrConnectedBox").style.display = "flex";
+            document.getElementById("qrUnconnectedBox").style.display = "none";
+            document.getElementById("qrConnectedPhone").innerText = "Número ativo: +" + (data.bot.phone || "--");
+          } else {
+            dot.className = "status-dot offline";
+            text.innerText = "Desconectado";
+            document.getElementById("dashStatus").innerText = "Desconectado";
+            document.getElementById("dashPhone").innerText = "Aguardando leitura do QR Code";
+            document.getElementById("dashQrNotice").style.display = "flex";
+            document.getElementById("qrConnectedBox").style.display = "none";
+            document.getElementById("qrUnconnectedBox").style.display = "flex";
+            if (data.bot.qr) renderQrCode(data.bot.qr);
+          }
+
+          document.getElementById("uptimeText").innerText = data.uptime.formatted || "0m";
+          document.getElementById("dashUptime").innerText = data.uptime.formatted || "0m";
+          document.getElementById("dashStartedAt").innerText = "Iniciado em: " + (data.uptime.startedAt || "--");
+
+          document.getElementById("ramText").innerText = (data.memory.usedMB || 0) + " MB";
+          document.getElementById("dashRam").innerText = (data.memory.usedMB || 0) + " MB";
+
+          document.getElementById("dashTotalVips").innerText = data.vips.totalUsers || 0;
+          document.getElementById("tabBadgeVips").innerText = data.vips.totalUsers || 0;
+        }
+      } catch (e) {}
+    }
+
+    // RENDER QR CODE NA TELA
+    function renderQrCode(qrString) {
+      if (!qrString) return;
+      const container = document.getElementById("qrImageContainer");
+      const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(qrString)}&margin=10`;
+      container.innerHTML = `<img src="${qrApiUrl}" alt="QR Code WhatsApp" style="width: 250px; height: 250px; border-radius: 8px;" />`;
+    }
+
+    // GROUPS
+    async function loadGroups() {
+      try {
+        const res = await fetch("/api/groups?_=" + Date.now());
+        const data = await res.json();
+        if (data.success) {
+          groupsData = data.groups || [];
+          document.getElementById("tabBadgeGroups").innerText = groupsData.length;
+          document.getElementById("dashTotalGroups").innerText = groupsData.length;
+
+          const totalMembers = groupsData.reduce((acc, g) => acc + (g.size || 0), 0);
+          document.getElementById("dashTotalMembers").innerText = totalMembers + " membros alcançados";
+
+          renderGroups();
+        }
+      } catch (e) {}
+    }
+
+    function renderGroups() {
+      const container = document.getElementById("groupsGrid");
+      const search = (document.getElementById("searchGroupsInput").value || "").toLowerCase();
+
+      let filtered = groupsData.filter((g) => {
+        const matchSearch = (g.name || "").toLowerCase().includes(search) || (g.id || "").toLowerCase().includes(search);
+        if (!matchSearch) return false;
+        if (currentGroupFilter === "official") return g.isOfficial;
+        if (currentGroupFilter === "vip") return g.isVip;
+        if (currentGroupFilter === "admin") return g.isBotAdmin;
+        if (currentGroupFilter === "ghost") return g.isGhost || !g.isBotInGroup;
+        return true;
+      });
+
+      document.getElementById("countAll").innerText = groupsData.length;
+      document.getElementById("countOfficial").innerText = groupsData.filter((g) => g.isOfficial).length;
+      document.getElementById("countVip").innerText = groupsData.filter((g) => g.isVip).length;
+      document.getElementById("countAdmin").innerText = groupsData.filter((g) => g.isBotAdmin).length;
+      const ghostCountEl = document.getElementById("countGhost");
+      if (ghostCountEl) {
+        ghostCountEl.innerText = groupsData.filter((g) => g.isGhost || !g.isBotInGroup).length;
+      }
+
+      if (!filtered.length) {
+        container.innerHTML = `<div class="empty-state" style="grid-column: 1 / -1;"><div class="empty-state-icon">🔍</div><p>Nenhum grupo encontrado com este filtro.</p></div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map((g) => {
+        const p = g.settings || {};
+        const b = p.branding || { pack: "ig: @paulovenoy", author: "venoystudio.online" };
+        const isGhost = g.isGhost || !g.isBotInGroup;
+
+        const avatarHtml = `
+          <div class="group-avatar">
+            <span>${isGhost ? '⚠️' : '👥'}</span>
+            ${!isGhost && g.avatarUrl ? `<img src="${escapeAttr(g.avatarUrl)}" alt="${escapeAttr(g.name)}" loading="lazy" onerror="this.remove()" />` : ''}
+          </div>
+        `;
+
+        return `
+          <div class="group-card" style="${isGhost ? 'border-color: rgba(239, 68, 68, 0.4);' : ''}">
+            <div class="group-header" style="cursor: pointer;" onclick="openGroupDetailsModal('${g.id}')" title="Clique para abrir o painel completo deste grupo">
+              ${avatarHtml}
+              <div class="group-info">
+                <div class="group-name" title="${escapeHtml(g.name)}">${escapeHtml(g.name)}</div>
+                <div class="group-jid">${escapeHtml(g.id)} • ${g.size} membros</div>
+                <div class="badges-row">
+                  ${g.isOfficial ? '<span class="badge badge-official">Oficial</span>' : ''}
+                  ${g.isVip ? '<span class="badge badge-vip">VIP</span>' : ''}
+                  ${g.isBotAdmin ? '<span class="badge badge-admin">Admin</span>' : ''}
+                  ${isGhost ? '<span class="badge" style="background: rgba(239,68,68,0.18); color: #ef4444; border: 1px solid rgba(239,68,68,0.35);">Fora do Grupo</span>' : ''}
+                </div>
+              </div>
+            </div>
+
+            <div class="toggle-list">
+              <div class="toggle-item">
+                <span>Boas-Vindas</span>
+                <label class="switch">
+                  <input type="checkbox" id="w_${g.id}" ${p.welcome ? 'checked' : ''} onchange="updateInMemoryGroupSetting('${g.id}', 'welcome', this.checked)" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <div class="toggle-item">
+                <span>Despedida</span>
+                <label class="switch">
+                  <input type="checkbox" id="e_${g.id}" ${p.exit ? 'checked' : ''} onchange="updateInMemoryGroupSetting('${g.id}', 'exit', this.checked)" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <div class="toggle-item">
+                <span>Anti-Link</span>
+                <label class="switch">
+                  <input type="checkbox" id="al_${g.id}" ${p.antiLink ? 'checked' : ''} onchange="updateInMemoryGroupSetting('${g.id}', 'antiLink', this.checked)" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <div class="toggle-item">
+                <span>Auto-Figurinha</span>
+                <label class="switch">
+                  <input type="checkbox" id="as_${g.id}" ${p.autoSticker ? 'checked' : ''} onchange="updateInMemoryGroupSetting('${g.id}', 'autoSticker', this.checked)" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <div class="toggle-item">
+                <span>Bloq. Stickers</span>
+                <label class="switch">
+                  <input type="checkbox" id="bs_${g.id}" ${p.blockStickers ? 'checked' : ''} onchange="updateInMemoryGroupSetting('${g.id}', 'blockStickers', this.checked)" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <div class="toggle-item">
+                <span>Conversa IA</span>
+                <label class="switch">
+                  <input type="checkbox" id="ch_${g.id}" ${p.chatter ? 'checked' : ''} onchange="updateInMemoryGroupSetting('${g.id}', 'chatter', this.checked)" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+            </div>
+
+            <div>
+              <div style="font-size: 0.72rem; color: var(--text-muted); margin-bottom: 0.25rem;">Marca da Figurinha:</div>
+              <div class="branding-inputs">
+                <input type="text" class="mini-input" id="pack_${g.id}" value="${escapeAttr(b.pack || '')}" placeholder="Pacote" oninput="updateInMemoryGroupSetting('${g.id}', 'branding.pack', this.value)" />
+                <input type="text" class="mini-input" id="auth_${g.id}" value="${escapeAttr(b.author || '')}" placeholder="Autor" oninput="updateInMemoryGroupSetting('${g.id}', 'branding.author', this.value)" />
+              </div>
+            </div>
+
+            <div class="group-actions">
+              ${isGhost ? `
+                <button class="btn btn-danger" onclick="deleteGhostGroup('${g.id}', '${escapeAttr(g.name)}')" style="flex: 1; font-size: 0.75rem; padding: 0.4rem;" title="Limpar dados órfãos deste grupo">
+                  🗑️ Limpar Fantasma
+                </button>
+              ` : `
+                <button class="btn btn-secondary" onclick="openGroupDetailsModal('${g.id}')" style="font-size: 0.75rem; padding: 0.4rem 0.6rem;" title="Editar todas as configurações deste grupo">
+                  Editar Tudo
+                </button>
+                <button class="btn btn-badwords" onclick="openBadWordsModal('${g.id}')" style="font-size: 0.75rem; padding: 0.4rem 0.6rem;" title="Gerenciar palavrões proibidos deste grupo">
+                  Palavrões ${p.badWords ? `(${p.badWordsCount || 0})` : ''}
+                </button>
+                <button class="btn btn-secondary" onclick="openSendMessageModal('${g.id}')" style="flex: 1; font-size: 0.75rem; padding: 0.4rem;">
+                  Mensagem
+                </button>
+                <button class="btn btn-danger" onclick="leaveGroupAction('${g.id}', '${escapeAttr(g.name)}')" style="font-size: 0.75rem; padding: 0.4rem;" title="Sair do Grupo">
+                  Sair
+                </button>
+              `}
+              <button class="btn btn-primary" id="btnSave_${g.id}" onclick="saveGroupSettings('${g.id}')" style="font-size: 0.75rem; padding: 0.4rem;">
+                Salvar
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function updateInMemoryGroupSetting(groupId, key, val) {
+      const group = groupsData.find((g) => g.id === groupId);
+      if (!group) return;
+      if (!group.settings) group.settings = {};
+      if (key.startsWith("branding.")) {
+        const bKey = key.split(".")[1];
+        if (!group.settings.branding) group.settings.branding = {};
+        group.settings.branding[bKey] = val;
+      } else {
+        group.settings[key] = val;
+      }
+    }
+
+    async function deleteGhostGroup(groupId, groupName) {
+      if (!confirm(`Deseja remover as configurações e registros órfãos do grupo fantasma "${groupName}"?`)) return;
+      try {
+        const res = await fetch(`/api/groups/${encodeURIComponent(groupId)}/ghost`, { method: "DELETE" });
+        const data = await res.json();
+        if (data.success) {
+          showToast(`Grupo fantasma limpo com sucesso!`);
+          groupsData = groupsData.filter((g) => g.id !== groupId);
+          renderGroups();
+        } else {
+          showToast(data.error || "Erro ao remover", "error");
+        }
+      } catch (e) {
+        showToast("Erro ao processar remoção", "error");
+      }
+    }
+
+    async function syncGroups(cleanGhosts = false) {
+      if (cleanGhosts && !confirm("Deseja realmente purgar todos os grupos fantasmas (onde o bot não está) da base de dados?")) return;
+      showToast(cleanGhosts ? "Limpando fantasmas e sincronizando..." : "Sincronizando grupos com WhatsApp...");
+      try {
+        const res = await fetch("/api/groups/sync", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ cleanGhosts }),
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast(`Sincronizado! ${data.syncedGroups} ativos, ${data.ghostsCleaned || 0} fantasmas removidos.`);
+          await loadGroups();
+        } else {
+          showToast(data.error || "Erro ao sincronizar", "error");
+        }
+      } catch (e) {
+        showToast("Erro ao comunicar com a API", "error");
+      }
+    }
+
+    function filterGroups() { renderGroups(); }
+    function setGroupFilter(filter) {
+      currentGroupFilter = filter;
+      document.querySelectorAll(".filter-btn").forEach((b) => b.classList.remove("active"));
+      if (event && event.target) event.target.classList.add("active");
+      renderGroups();
+    }
+
+    async function saveGroupSettings(groupId) {
+      const saveBtn = document.getElementById(`btnSave_${groupId}`);
+      if (saveBtn) {
+        saveBtn.innerText = "⏳...";
+        saveBtn.disabled = true;
+      }
+
+      const payload = {
+        welcome: document.getElementById(`w_${groupId}`)?.checked || false,
+        exit: document.getElementById(`e_${groupId}`)?.checked || false,
+        antiLink: document.getElementById(`al_${groupId}`)?.checked || false,
+        autoSticker: document.getElementById(`as_${groupId}`)?.checked || false,
+        blockStickers: document.getElementById(`bs_${groupId}`)?.checked || false,
+        chatter: document.getElementById(`ch_${groupId}`)?.checked || false,
+        branding: {
+          pack: document.getElementById(`pack_${groupId}`)?.value || "",
+          author: document.getElementById(`auth_${groupId}`)?.value || "",
+        },
+      };
+
+      try {
+        const res = await fetch(`/api/groups/${encodeURIComponent(groupId)}/settings`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (data.success) {
+          // Atualiza o array em memória para nunca regredir ao buscar, filtrar ou recarregar
+          const group = groupsData.find((g) => g.id === groupId);
+          if (group) {
+            group.settings = data.settings || payload;
+          }
+          showToast("Configurações salvas e aplicadas!");
+          try { await loadGroups(); } catch (e) {}
+          if (saveBtn) {
+            saveBtn.innerText = "✅ Salvo!";
+            saveBtn.style.background = "#00a884";
+            setTimeout(() => {
+              saveBtn.innerText = "💾 Salvar";
+              saveBtn.style.background = "";
+              saveBtn.disabled = false;
+            }, 2000);
+          }
+        } else {
+          showToast(data.error || "Erro ao salvar", "error");
+          if (saveBtn) {
+            saveBtn.innerText = "💾 Salvar";
+            saveBtn.disabled = false;
+          }
+        }
+      } catch (e) {
+        showToast("Erro ao conectar à API", "error");
+        if (saveBtn) {
+          saveBtn.innerText = "💾 Salvar";
+          saveBtn.disabled = false;
+        }
+      }
+    }
+
+    async function leaveGroupAction(groupId, groupName) {
+      if (!confirm(`Deseja realmente que o bot saia do grupo "${groupName}"?`)) return;
+      try {
+        const res = await fetch(`/api/groups/${encodeURIComponent(groupId)}/leave`, { method: "POST" });
+        const data = await res.json();
+        if (data.success) {
+          showToast(`Bot saiu de ${groupName}!`);
+          await loadGroups();
+        } else {
+          showToast(data.error || "Erro ao sair", "error");
+        }
+      } catch (e) {
+        showToast("Erro ao processar saída", "error");
+      }
+    }
+
+    async function applyOfficialBrandingAll() {
+      if (!confirm("Deseja aplicar a marca oficial (@paulovenoy / venoystudio.online) em todos os grupos VENOY?")) return;
+      try {
+        const res = await fetch("/api/groups/apply-official-branding", { method: "POST" });
+        const data = await res.json();
+        if (data.success) {
+          showToast(data.message);
+          await loadGroups();
+        }
+      } catch (e) {
+        showToast("Erro ao aplicar marca", "error");
+      }
+    }
+
+    // VIPS
+    async function loadVips() {
+      try {
+        const res = await fetch("/api/vips");
+        const data = await res.json();
+        if (data.success) {
+          vipsData = data;
+          renderVips();
+        }
+      } catch (e) {}
+    }
+
+    function renderVips() {
+      document.getElementById("countVipUsers").innerText = (vipsData.users || []).length;
+      document.getElementById("countVipGroups").innerText = (vipsData.groups || []).length;
+
+      const userTable = document.getElementById("vipUsersTableBody");
+      if (!vipsData.users || !vipsData.users.length) {
+        userTable.innerHTML = `<tr><td colspan="5" class="empty-state">Nenhum VIP cadastrado.</td></tr>`;
+      } else {
+        userTable.innerHTML = vipsData.users.map((u) => {
+          const jid = `${String(u.phone || u.id).replace(/\D/g, "")}@s.whatsapp.net`;
+          const initials = (u.name || "V").trim().slice(0, 2).toUpperCase();
+          return `
+          <tr>
+            <td>
+              <div class="user-cell-flex" style="cursor: pointer;" onclick="openUserDetailsModal('${escapeAttr(u.phone || u.id)}')">
+                <div class="user-avatar-sm">
+                  <span>${escapeHtml(initials)}</span>
+                  <img src="/api/avatar?jid=${encodeURIComponent(jid)}" alt="" loading="lazy" onerror="this.remove()" />
+                </div>
+                <strong>${escapeHtml(u.name || "Sem Nome")}</strong>
+              </div>
+            </td>
+            <td><code style="color: var(--primary-bright);">${escapeHtml(u.phone || u.id)}</code></td>
+            <td><span class="badge badge-vip">${escapeHtml(u.tier || "VIP")}</span></td>
+            <td style="color: var(--text-dim); font-size: 0.8rem;">${new Date(u.addedAt || Date.now()).toLocaleDateString("pt-BR")}</td>
+            <td style="text-align: right; white-space: nowrap;">
+              <button class="btn btn-primary" onclick="openUserDetailsModal('${escapeAttr(u.phone || u.id)}')" style="font-size: 0.72rem; padding: 0.3rem 0.55rem;" title="Editar tudo deste usuário">
+                👤 Gerenciar
+              </button>
+              <button class="btn btn-secondary" onclick="sendVipWelcomeDirect('${u.id}', '${escapeAttr(u.name || '')}')" style="font-size: 0.72rem; padding: 0.3rem 0.5rem;" title="Reenviar Notificação no WhatsApp">
+                📩
+              </button>
+              <button class="btn btn-danger" onclick="deleteVipUser('${u.id}')" style="font-size: 0.72rem; padding: 0.3rem 0.5rem;">
+                🗑️
+              </button>
+            </td>
+          </tr>
+        `;
+        }).join("");
+      }
+
+      const groupTable = document.getElementById("vipGroupsTableBody");
+      if (!vipsData.groups || !vipsData.groups.length) {
+        groupTable.innerHTML = `<tr><td colspan="5" class="empty-state">Nenhum grupo VIP registrado.</td></tr>`;
+      } else {
+        groupTable.innerHTML = vipsData.groups.map((g) => `
+          <tr>
+            <td><strong>${escapeHtml(g.name || "Grupo VIP")}</strong></td>
+            <td><code style="color: var(--primary); font-size: 0.75rem;">${escapeHtml(g.groupId || g.id)}</code></td>
+            <td><span class="badge badge-vip">${escapeHtml(g.tier || "VIP")}</span></td>
+            <td style="color: var(--text-dim); font-size: 0.8rem;">${new Date(g.addedAt || Date.now()).toLocaleDateString("pt-BR")}</td>
+            <td style="text-align: right;">
+              <button class="btn btn-danger" onclick="deleteVipGroup('${g.groupId || g.id}')" style="font-size: 0.72rem; padding: 0.3rem 0.5rem;">
+                🗑️
+              </button>
+            </td>
+          </tr>
+        `).join("");
+      }
+    }
+
+    function openAddVipModal() { document.getElementById("addVipModal").classList.add("show"); }
+    function closeAddVipModal() { document.getElementById("addVipModal").classList.remove("show"); }
+    function openAddVipGroupModal() { document.getElementById("addVipGroupModal").classList.add("show"); }
+    function closeAddVipGroupModal() { document.getElementById("addVipGroupModal").classList.remove("show"); }
+
+    async function submitAddVipUser() {
+      const phone = document.getElementById("newVipPhone").value.trim();
+      const name = document.getElementById("newVipName").value.trim();
+      const tier = document.getElementById("newVipTier").value;
+
+      if (!phone) {
+        showToast("Informe o número de telefone", "error");
+        return;
+      }
+
+      try {
+        const res = await fetch("/api/vips/user", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: phone, name, tier }),
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast(data.message || "VIP adicionado com sucesso!");
+          closeAddVipModal();
+          document.getElementById("newVipPhone").value = "";
+          document.getElementById("newVipName").value = "";
+          await loadVips();
+        } else {
+          showToast(data.error || "Erro ao adicionar", "error");
+        }
+      } catch (e) {
+        showToast("Erro ao conectar à API", "error");
+      }
+    }
+
+    async function submitAddVipGroup() {
+      const id = document.getElementById("newVipGroupId").value.trim();
+      const name = document.getElementById("newVipGroupName").value.trim();
+      const tier = document.getElementById("newVipGroupTier").value;
+
+      if (!id) {
+        showToast("Informe o JID do grupo", "error");
+        return;
+      }
+
+      try {
+        const res = await fetch("/api/vips/group", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id, name, tier }),
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast(data.message || "Grupo VIP cadastrado!");
+          closeAddVipGroupModal();
+          document.getElementById("newVipGroupId").value = "";
+          document.getElementById("newVipGroupName").value = "";
+          await loadVips();
+        } else {
+          showToast(data.error || "Erro ao adicionar", "error");
+        }
+      } catch (e) {
+        showToast("Erro ao conectar", "error");
+      }
+    }
+
+    async function sendVipWelcomeDirect(id, name) {
+      showToast(`Enviando boas-vindas para ${name || id}...`, "info");
+      try {
+        const res = await fetch(`/api/vips/user/${encodeURIComponent(id)}/send-welcome`, { method: "POST" });
+        const data = await res.json();
+        showToast(data.message, data.success ? "success" : "error");
+      } catch (e) {
+        showToast("Erro ao enviar mensagem", "error");
+      }
+    }
+
+    async function deleteVipUser(id) {
+      if (!confirm("Remover este VIP?")) return;
+      try {
+        const res = await fetch(`/api/vips/user/${encodeURIComponent(id)}`, { method: "DELETE" });
+        const data = await res.json();
+        if (data.success) {
+          showToast("VIP removido.");
+          await loadVips();
+        }
+      } catch (e) {
+        showToast("Erro ao remover", "error");
+      }
+    }
+
+    async function deleteVipGroup(id) {
+      if (!confirm("Remover este Grupo VIP?")) return;
+      try {
+        const res = await fetch(`/api/vips/group/${encodeURIComponent(id)}`, { method: "DELETE" });
+        const data = await res.json();
+        if (data.success) {
+          showToast("Grupo VIP removido.");
+          await loadVips();
+        }
+      } catch (e) {
+        showToast("Erro ao remover", "error");
+      }
+    }
+
+    // BROADCAST & DIRECT MESSAGING
+    function loadDefaultAnnouncementText() {
+      document.getElementById("broadcastText").value =
+`💙 *COMUNICADO OFICIAL — VENOY BOT* 💙
+
+Olá a todos! Passando para dar um recado importante e transparente sobre o funcionamento do nosso bot:
+
+Os servidores atingiram capacidade máxima diária. Para manter o robô sempre online, ultra rápido e com resposta instantânea 24h, implementamos planos de manutenção com valor promocional único:
+
+🌟 *PLANOS VIP DISPONÍVEIS:*
+├─ ⚡ *VIP Figurinhas Vitalício (R$ 5,99):* Uso liberado direto no PV, figurinhas com som (*\/som*), conversor de vídeo (*\/to-video*) e sem delay.
+├─ 🏰 *VIP Grupos (R$ 14,99):* Adicione o bot no seu próprio grupo, com nome do pacote e autor personalizados e moderação completa.
+╰─ 💳 *Ativação instantânea via PIX:* envie *\/vip* aqui no chat para ativar na hora!
+
+🎁 *QUER UM PLANO TOTALMENTE DE GRAÇA?*
+Convide até *20 amigos* para o nosso grupo oficial e ganhe qualquer plano vitalício grátis!
+
+💙 *Agradecemos a todos pela compreensão e pelo apoio constante!*`;
+    }
+
+    async function startBroadcast() {
+      const target = document.getElementById("broadcastTarget").value;
+      const text = document.getElementById("broadcastText").value.trim();
+
+      if (!text) {
+        showToast("Digite o texto da transmissão", "error");
+        return;
+      }
+
+      if (!confirm(`Iniciar transmissão para "${target}" agora?`)) return;
+
+      try {
+        const res = await fetch("/api/broadcast", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ target, text }),
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast(data.message);
+          document.getElementById("broadcastStatusBox").style.display = "block";
+          document.getElementById("btnCancelBroadcast").style.display = "inline-flex";
+          document.getElementById("btnStartBroadcast").style.display = "none";
+        } else {
+          showToast(data.error || "Erro ao iniciar", "error");
+        }
+      } catch (e) {
+        showToast("Erro ao conectar à API", "error");
+      }
+    }
+
+    async function cancelBroadcastAction() {
+      try {
+        const res = await fetch("/api/broadcast/cancel", { method: "POST" });
+        const data = await res.json();
+        showToast(data.message);
+        document.getElementById("broadcastStatusBox").style.display = "none";
+        document.getElementById("btnCancelBroadcast").style.display = "none";
+        document.getElementById("btnStartBroadcast").style.display = "inline-flex";
+      } catch (e) {
+        showToast("Erro ao cancelar", "error");
+      }
+    }
+
+    function openSendMessageModal(target = "") {
+      switchTab("broadcast");
+      if (target) {
+        document.getElementById("directTo").value = target;
+        document.getElementById("directMessage").focus();
+      }
+    }
+
+    async function sendDirectMessage() {
+      const to = document.getElementById("directTo").value.trim();
+      const text = document.getElementById("directMessage").value.trim();
+
+      if (!to || !text) {
+        showToast("Informe o destinatário e a mensagem", "error");
+        return;
+      }
+
+      try {
+        const res = await fetch("/api/send-message", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ to, text }),
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast(data.message);
+          document.getElementById("directMessage").value = "";
+        } else {
+          showToast(data.error || "Erro ao enviar", "error");
+        }
+      } catch (e) {
+        showToast("Erro ao conectar", "error");
+      }
+    }
+
+    // COMMANDS
+    async function loadCommands() {
+      try {
+        const res = await fetch("/api/commands");
+        const data = await res.json();
+        if (data.success) {
+          commandsData = data.catalog;
+          commandsMeta = {
+            categories: data.catalog.categories || [],
+            byCategory: data.catalog.byCategory || {},
+          };
+          document.getElementById("tabBadgeCmds").innerText = data.catalog.total || 0;
+          const dashCmds = document.getElementById("dashTotalCmds");
+          if (dashCmds) dashCmds.innerText = data.catalog.total || 0;
+          renderCategoryChips();
+          renderCommands();
+        }
+      } catch (e) {}
+    }
+
+    function renderCategoryChips() {
+      const row = document.getElementById("cmdCategoryChips");
+      if (!row) return;
+      const cats = commandsMeta.categories || [];
+      const allChip = `<button class="cat-chip ${currentCmdSubcategory === "all" ? "active" : ""}" onclick="setCmdSubcategory('all')">🗂️ Todas</button>`;
+      const chips = cats.map((c) => {
+        const count = commandsMeta.byCategory?.[c.key] || 0;
+        return `<button class="cat-chip ${currentCmdSubcategory === c.key ? "active" : ""}" onclick="setCmdSubcategory('${c.key}')">${c.emoji} ${escapeHtml(c.label)} (${count})</button>`;
+      }).join("");
+      row.innerHTML = allChip + chips;
+    }
+
+    function setCmdSubcategory(key) {
+      currentCmdSubcategory = key;
+      renderCategoryChips();
+      renderCommands();
+    }
+
+    function renderCommands() {
+      const container = document.getElementById("commandsGrid");
+      const search = (document.getElementById("searchCmdsInput").value || "").toLowerCase();
+
+      let allList = [];
+      if (commandsData.member) allList.push(...commandsData.member);
+      if (commandsData.admin) allList.push(...commandsData.admin);
+      if (commandsData.owner) allList.push(...commandsData.owner);
+
+      document.getElementById("cmdCountAll").innerText = allList.length;
+      document.getElementById("cmdCountMember").innerText = (commandsData.member || []).length;
+      document.getElementById("cmdCountAdmin").innerText = (commandsData.admin || []).length;
+      document.getElementById("cmdCountOwner").innerText = (commandsData.owner || []).length;
+
+      let filtered = allList.filter((cmd) => {
+        if (currentCmdCategory !== "all" && cmd.type !== currentCmdCategory) return false;
+        if (currentCmdSubcategory !== "all" && cmd.category !== currentCmdSubcategory) return false;
+        if (!search) return true;
+        const matchName = cmd.name.toLowerCase().includes(search);
+        const matchDesc = cmd.description.toLowerCase().includes(search);
+        const matchAliases = (cmd.commands || []).some((a) => a.toLowerCase().includes(search));
+        return matchName || matchDesc || matchAliases;
+      });
+
+      if (!filtered.length) {
+        container.innerHTML = `<div class="empty-state" style="grid-column: 1 / -1;"><div class="empty-state-icon">🔍</div><p>Nenhum comando encontrado.</p></div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map((c) => {
+        const typeBadge =
+          c.type === "owner" ? '<span class="badge" style="background: rgba(239, 68, 68, 0.2); color: #f87171;">👑 Dono</span>' :
+          c.type === "admin" ? '<span class="badge badge-admin">🛡️ Admin</span>' :
+          '<span class="badge badge-official">👥 Membro</span>';
+
+        const aliases = (c.commands || []).map((a) => `<code>/${a}</code>`).join(" ");
+
+        const catInfo = (commandsMeta.categories || []).find((cat) => cat.key === c.category);
+        const catBadge = catInfo
+          ? `<span class="badge" style="background: rgba(14,165,233,0.14); color: #38bdf8; border: 1px solid rgba(14,165,233,0.28);">${catInfo.emoji} ${escapeHtml(catInfo.label)}</span>`
+          : "";
+
+        return `
+          <div class="command-card">
+            <div class="command-title">
+              <span>/${escapeHtml(c.name)}</span>
+              ${typeBadge}
+            </div>
+            <div class="command-desc">${escapeHtml(c.description)}</div>
+            ${catBadge ? `<div style="margin: 0.35rem 0;">${catBadge}</div>` : ''}
+            ${c.commands && c.commands.length > 1 ? `<div style="font-size: 0.72rem; color: var(--text-dim);">Aliases: ${aliases}</div>` : ''}
+            <div class="command-usage">
+              <span>${escapeHtml(c.usage || '/' + c.name)}</span>
+              <button class="copy-btn" onclick="copyToClipboard('${escapeAttr(c.usage || '/' + c.name)}')" title="Copiar Sintaxe">📋</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function filterCommands() { renderCommands(); }
+    function setCmdCategory(cat) {
+      currentCmdCategory = cat;
+      document.querySelectorAll("#tab-commands .filter-btn").forEach((b) => b.classList.remove("active"));
+      event.target.classList.add("active");
+      renderCommands();
+    }
+
+    function copyToClipboard(text) {
+      navigator.clipboard.writeText(text);
+      showToast("Comando copiado!");
+    }
+
+    // LOGS
+    async function fetchLogs() {
+      try {
+        const res = await fetch("/api/logs");
+        const data = await res.json();
+        if (data.success) {
+          logsData = data.logs || [];
+          renderLogs();
+        }
+      } catch (e) {}
+    }
+
+    function renderLogs() {
+      const container = document.getElementById("terminalBody");
+      const search = (document.getElementById("logFilterInput").value || "").toLowerCase();
+
+      const filtered = logsData.filter((l) => {
+        if (!search) return true;
+        return (l.message || "").toLowerCase().includes(search) || (l.level || "").toLowerCase().includes(search);
+      });
+
+      document.getElementById("logCountText").innerText = filtered.length + " eventos";
+
+      if (!filtered.length) {
+        container.innerHTML = `<div class="log-line" style="color: var(--text-dim);">Nenhum log gravado até o momento.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map((l) => `
+        <div class="log-line">
+          <span class="log-time">${l.time || ""}</span>
+          <span class="log-level ${l.level || 'INFO'}">[${l.level || 'INFO'}]</span>
+          <span>${escapeHtml(l.message || '')}</span>
+        </div>
+      `).join("");
+
+      if (document.getElementById("autoScrollLogs").checked) {
+        container.scrollTop = container.scrollHeight;
+      }
+    }
+
+    async function clearLogsAction() {
+      try {
+        await fetch("/api/logs/clear", { method: "POST" });
+        logsData = [];
+        renderLogs();
+        showToast("Console limpo.");
+      } catch (e) {}
+    }
+
+    // AUTO-ANNOUNCER
+    async function loadAnnouncer() {
+      try {
+        const res = await fetch("/api/announcer");
+        const data = await res.json();
+        if (data.success) {
+          document.getElementById("announcerEnabled").checked = !!data.config.enabled;
+          document.getElementById("announcerInterval").value = data.config.intervalMinutes || 15;
+        }
+      } catch (e) {}
+    }
+
+    async function saveAnnouncerConfig() {
+      const payload = {
+        enabled: document.getElementById("announcerEnabled").checked,
+        intervalMinutes: parseInt(document.getElementById("announcerInterval").value, 10) || 15,
+      };
+      try {
+        const res = await fetch("/api/announcer", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (data.success) showToast("Configuração salva!");
+      } catch (e) {
+        showToast("Erro ao salvar", "error");
+      }
+    }
+
+    // GLOBAL CONFIG
+    async function loadGlobalConfig() {
+      try {
+        const res = await fetch("/api/config");
+        const data = await res.json();
+        if (data.success) {
+          document.getElementById("sysPrefix").value = data.config.prefix || "/";
+          document.getElementById("sysOnlyChat").value = data.config.onlyChatId || "";
+        }
+      } catch (e) {}
+    }
+
+    async function saveGlobalConfig() {
+      const payload = {
+        onlyChatId: document.getElementById("sysOnlyChat").value.trim(),
+      };
+      try {
+        const res = await fetch("/api/config", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (data.success) showToast("Configurações salvas!");
+      } catch (e) {
+        showToast("Erro ao salvar", "error");
+      }
+    }
+
+    // ECONOMIA & vCoins
+    async function loadEconomy() {
+      try {
+        const res = await fetch("/api/economy");
+        const data = await res.json();
+        if (data.success) {
+          economyData = data;
+          const stats = data.stats || {};
+          const elCount = document.getElementById("tabBadgeEconomy");
+          if (elCount) elCount.innerText = stats.totalAccounts || 0;
+
+          const elCirc = document.getElementById("ecoTotalCirculating");
+          if (elCirc) elCirc.innerText = "🪙 " + (stats.totalCirculation || 0).toLocaleString("pt-BR");
+
+          const elSub = document.getElementById("ecoCirculatingSub");
+          if (elSub) {
+            elSub.innerText = `Carteiras: 🪙 ${(stats.totalWallet || 0).toLocaleString("pt-BR")} | Bancos: 🪙 ${(stats.totalBank || 0).toLocaleString("pt-BR")}`;
+          }
+
+          const elAccounts = document.getElementById("ecoTotalAccounts");
+          if (elAccounts) elAccounts.innerText = stats.totalAccounts || 0;
+
+          const elRich = document.getElementById("ecoRichestAmount");
+          if (elRich) elRich.innerText = "🪙 " + (stats.highestNetWorth || 0).toLocaleString("pt-BR");
+
+          const elRichUser = document.getElementById("ecoRichestUser");
+          if (elRichUser) elRichUser.innerText = stats.richestUser ? stats.richestUser.name : "Nenhum";
+
+          const elAvgLvl = document.getElementById("ecoAvgLevel");
+          if (elAvgLvl) elAvgLvl.innerText = "Lvl " + (stats.avgLevel || "1.0");
+
+          const elRankCount = document.getElementById("ecoRankingCount");
+          if (elRankCount) elRankCount.innerText = (data.ranking || []).length;
+
+          // Popula select de emblemas
+          const selBadge = document.getElementById("ecoBadgeSelect");
+          if (selBadge && data.achievements && selBadge.options.length <= 1) {
+            data.achievements.forEach((ach) => {
+              const opt = document.createElement("option");
+              opt.value = ach.name;
+              opt.innerText = `${ach.name} — ${ach.desc}`;
+              selBadge.appendChild(opt);
+            });
+          }
+
+          renderEconomy();
+          renderAchievements();
+          renderTransactions();
+        }
+      } catch (e) {}
+    }
+
+    function renderEconomy() {
+      const container = document.getElementById("economyTableBody");
+      if (!container) return;
+      const search = (document.getElementById("searchEconomyInput")?.value || "").toLowerCase();
+      const ranking = economyData.ranking || [];
+
+      const filtered = ranking.filter(
+        (u) => (u.name || "").toLowerCase().includes(search) || (u.userId || "").includes(search)
+      );
+
+      if (!filtered.length) {
+        container.innerHTML = `<tr><td colspan="9" class="empty-state">Nenhum membro encontrado na economia.</td></tr>`;
+        return;
+      }
+
+      const medals = ["🥇", "🥈", "🥉"];
+      container.innerHTML = filtered.map((u, i) => {
+        const pos = i < 3 ? medals[i] : `#${i + 1}`;
+        const badgeList = (u.badges || []).slice(0, 3).map(b => `<span class="badge badge-admin" style="font-size: 0.72rem; padding: 0.15rem 0.4rem; margin-right: 0.2rem; margin-top: 0.2rem; display: inline-block;" title="${escapeAttr(b)}">${escapeHtml(b)}</span>`).join("");
+        const moreBadges = (u.badges || []).length > 3 ? `<span style="font-size: 0.72rem; color: var(--text-dim);">+${u.badges.length - 3}</span>` : "";
+
+        const initials = (u.name || "U").trim().slice(0, 2).toUpperCase();
+        const jid = `${String(u.userId).replace(/\D/g, "")}@s.whatsapp.net`;
+
+        return `
+          <tr>
+            <td><strong>${pos}</strong></td>
+            <td>
+              <div class="user-cell-flex" style="cursor: pointer;" onclick="openUserDetailsModal('${escapeAttr(u.userId)}')">
+                <div class="user-avatar-sm">
+                  <span>${escapeHtml(initials)}</span>
+                  <img src="/api/avatar?jid=${encodeURIComponent(jid)}" alt="" loading="lazy" onerror="this.remove()" />
+                </div>
+                <strong>${escapeHtml(u.name)}</strong>
+              </div>
+            </td>
+            <td><code>+${escapeHtml(u.userId)}</code></td>
+            <td><span class="badge badge-admin">Lvl ${u.level}</span></td>
+            <td>🪙 ${(u.wallet || 0).toLocaleString("pt-BR")}</td>
+            <td>🪙 ${(u.bank || 0).toLocaleString("pt-BR")}</td>
+            <td><strong style="color: var(--primary-bright);">🪙 ${(u.netWorth || 0).toLocaleString("pt-BR")}</strong></td>
+            <td>
+              <div><span class="badge badge-vip">${escapeHtml(u.title || "Iniciante")}</span></div>
+              <div style="margin-top: 0.3rem;">${badgeList}${moreBadges}</div>
+            </td>
+            <td style="text-align: right; white-space: nowrap;">
+              <button class="btn btn-primary" style="padding: 0.3rem 0.65rem; font-size: 0.78rem;" onclick="openUserDetailsModal('${escapeAttr(u.userId)}')" title="Abrir Card Completo do Usuário">
+                👤 Gerenciar
+              </button>
+              <button class="btn btn-secondary" style="padding: 0.3rem 0.65rem; font-size: 0.78rem;" onclick="openAdjustModal('${escapeAttr(u.userId)}')" title="Ajuste Rápido de Saldo">
+                ⚡ Saldo
+              </button>
+              <button class="btn btn-danger" style="padding: 0.3rem 0.65rem; font-size: 0.78rem;" onclick="deleteUserEconomyAction('${escapeAttr(u.userId)}', '${escapeAttr(u.name)}')" title="Excluir Usuário da Economia">
+                🗑️
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderAchievements() {
+      const container = document.getElementById("ecoAchievementsGrid");
+      if (!container) return;
+      const stats = economyData.stats || {};
+      const achStats = stats.achievementStats || [];
+      const elCount = document.getElementById("ecoAchievementsCount");
+      if (elCount) elCount.innerText = achStats.length;
+
+      if (!achStats.length) {
+        container.innerHTML = `<div class="empty-state">Nenhum emblema cadastrado.</div>`;
+        return;
+      }
+
+      container.innerHTML = achStats.map((ach) => `
+        <div style="background: rgba(15,23,42,0.6); border: 1px solid var(--border); border-radius: 10px; padding: 0.75rem; transition: border-color 0.2s;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.3rem;">
+            <div style="font-weight: 700; color: #f8fafc; font-size: 0.88rem;">${escapeHtml(ach.name)}</div>
+            <span class="badge badge-vip" style="font-size: 0.75rem;">👥 ${ach.unlockedCount} (${ach.unlockedPercent}%)</span>
+          </div>
+          <div style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 0.5rem; line-height: 1.3;">${escapeHtml(ach.desc)}</div>
+          <div style="background: #1e293b; height: 6px; border-radius: 4px; overflow: hidden;">
+            <div style="background: var(--primary); width: ${ach.unlockedPercent}%; height: 100%; border-radius: 4px;"></div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderTransactions() {
+      const container = document.getElementById("ecoTransactionsList");
+      if (!container) return;
+      const stats = economyData.stats || {};
+      const txs = stats.recentTransactions || [];
+
+      if (!txs.length) {
+        container.innerHTML = `<div class="empty-state">Nenhuma atividade recente registrada.</div>`;
+        return;
+      }
+
+      const typeLabels = {
+        TRANSFER: { label: "TRANSFERÊNCIA", color: "#38bdf8", icon: "🤝" },
+        ROBBERY_SUCCESS: { label: "ASSALTO BEM-SUCEDIDO", color: "#ef4444", icon: "🥷" },
+        ROBBERY_FAILED: { label: "FLAGRANTE POLICIAL", color: "#f59e0b", icon: "🚔" },
+        ADMIN_GRANT: { label: "BÔNUS ADMIN", color: "#10b981", icon: "⚡" },
+        ADMIN_DEDUCT: { label: "MULTA ADMIN", color: "#f43f5e", icon: "⚖️" },
+        ADD: { label: "CRÉDITO", color: "#10b981", icon: "🪙" },
+        REMOVE: { label: "DÉBITO", color: "#94a3b8", icon: "💸" },
+      };
+
+      container.innerHTML = txs.slice(0, 15).map((t) => {
+        const meta = typeLabels[t.type] || { label: t.type, color: "#94a3b8", icon: "📝" };
+        const dateStr = new Date(t.timestamp || Date.now()).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+        let desc = "";
+
+        if (t.type === "TRANSFER") {
+          desc = `De <code>+${t.from}</code> para <code>+${t.to}</code>`;
+        } else if (t.type === "ROBBERY_SUCCESS") {
+          desc = `Assaltante <code>+${t.robber}</code> roubou <code>+${t.victim}</code>`;
+        } else if (t.type === "ROBBERY_FAILED") {
+          desc = `<code>+${t.robber}</code> foi pego e pagou indenização para <code>+${t.victim}</code>`;
+        } else if (t.admin) {
+          desc = `Admin: ${t.admin} | Motivo: ${t.reason || "Ajuste"}`;
+        } else {
+          desc = `Usuário: <code>+${t.userId || ""}</code> | ${t.reason || ""}`;
+        }
+
+        return `
+          <div style="background: rgba(15,23,42,0.6); border: 1px solid var(--border); border-radius: 8px; padding: 0.65rem 0.85rem; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;">
+            <div style="display: flex; flex-direction: column; gap: 0.2rem; min-width: 0;">
+              <div style="display: flex; align-items: center; gap: 0.4rem;">
+                <span style="font-size: 0.85rem;">${meta.icon}</span>
+                <span style="font-weight: 700; font-size: 0.75rem; color: ${meta.color};">${meta.label}</span>
+                <span style="font-size: 0.7rem; color: var(--text-dim);">${dateStr}</span>
+              </div>
+              <div style="font-size: 0.78rem; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${desc}</div>
+            </div>
+            <div style="font-weight: 800; font-size: 0.85rem; color: ${meta.color}; white-space: nowrap;">
+              🪙 ${(t.amount || 0).toLocaleString("pt-BR")}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function submitGrantBadge(action = "grant") {
+      const userId = document.getElementById("ecoAdjustUserId").value.trim();
+      const badgeName = document.getElementById("ecoBadgeSelect").value;
+
+      if (!userId || !badgeName) {
+        showToast("Preencha o número do usuário e selecione um emblema!", "error");
+        return;
+      }
+
+      try {
+        const res = await fetch("/api/economy/badge", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ userId, badgeName, action }),
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast(`Emblema ${action === "grant" ? "concedido" : "revogado"} para ${userId}!`);
+          await loadEconomy();
+        } else {
+          showToast(data.error || "Erro ao gerenciar emblema", "error");
+        }
+      } catch (e) {
+        showToast("Erro na comunicação com o servidor", "error");
+      }
+    }
+
+    function openAdjustModal(userId = "") {
+      document.getElementById("ecoAdjustUserId").value = userId;
+      document.getElementById("ecoAdjustAmount").value = "";
+      document.getElementById("ecoAdjustReason").value = "";
+      document.getElementById("adjustEconomyModal").classList.add("active");
+    }
+
+    function closeAdjustModal() {
+      document.getElementById("adjustEconomyModal").classList.remove("active");
+    }
+
+    async function submitAdjustEconomy() {
+      const userId = document.getElementById("ecoAdjustUserId").value.trim();
+      const amount = parseInt(document.getElementById("ecoAdjustAmount").value, 10);
+      const reason = document.getElementById("ecoAdjustReason").value.trim();
+
+      if (!userId || isNaN(amount)) {
+        showToast("Preencha o número e a quantia de vCoins!", "error");
+        return;
+      }
+
+      try {
+        const res = await fetch("/api/economy/adjust", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ userId, amount, reason }),
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast(`Saldo de ${userId} ajustado com sucesso!`);
+          closeAdjustModal();
+          await loadEconomy();
+        } else {
+          showToast(data.error || "Erro ao ajustar saldo", "error");
+        }
+      } catch (e) {
+        showToast("Erro na comunicação com o servidor", "error");
+      }
+    }
+
+    function openEditUserEconomyModal(userId = "", name = "", wallet = 0, bank = 0, level = 1, xp = 0) {
+      document.getElementById("editEcoUserId").value = userId;
+      document.getElementById("editEcoName").value = name;
+      document.getElementById("editEcoWallet").value = wallet;
+      document.getElementById("editEcoBank").value = bank;
+      document.getElementById("editEcoLevel").value = level;
+      document.getElementById("editEcoXp").value = xp;
+      document.getElementById("editEconomyUserModal").classList.add("active");
+    }
+
+    function closeEditUserEconomyModal() {
+      document.getElementById("editEconomyUserModal").classList.remove("active");
+    }
+
+    async function submitEditUserEconomy() {
+      const userId = document.getElementById("editEcoUserId").value.trim();
+      const name = document.getElementById("editEcoName").value.trim();
+      const wallet = parseInt(document.getElementById("editEcoWallet").value, 10);
+      const bank = parseInt(document.getElementById("editEcoBank").value, 10);
+      const level = parseInt(document.getElementById("editEcoLevel").value, 10);
+      const xp = parseInt(document.getElementById("editEcoXp").value, 10);
+
+      if (!userId) {
+        showToast("Número de usuário inválido!", "error");
+        return;
+      }
+
+      try {
+        const res = await fetch("/api/economy/update", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ userId, name, wallet, bank, level, xp }),
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast(`Conta de ${name || userId} atualizada com sucesso!`);
+          closeEditUserEconomyModal();
+          await loadEconomy();
+        } else {
+          showToast(data.error || "Erro ao atualizar conta", "error");
+        }
+      } catch (e) {
+        showToast("Erro na comunicação com o servidor", "error");
+      }
+    }
+
+    async function deleteUserEconomyAction(userId, userName) {
+      if (!confirm(`Tem certeza que deseja REMOVER a conta de economia de "${userName || userId}" (${userId})?\nTodos os vCoins, nível e histórico deste membro serão excluídos permanentemente.`)) return;
+      try {
+        const res = await fetch(`/api/economy/user/${encodeURIComponent(userId)}`, { method: "DELETE" });
+        const data = await res.json();
+        if (data.success) {
+          showToast(`Conta de ${userName || userId} removida com sucesso!`);
+          await loadEconomy();
+        } else {
+          showToast(data.error || "Erro ao remover conta", "error");
+        }
+      } catch (e) {
+        showToast("Erro ao conectar à API", "error");
+      }
+    }
+
+    async function deleteUserEconomyFromModal() {
+      const userId = document.getElementById("editEcoUserId").value.trim();
+      const userName = document.getElementById("editEcoName").value.trim();
+      if (!userId) return;
+      closeEditUserEconomyModal();
+      await deleteUserEconomyAction(userId, userName);
+    }
+
+    function downloadSystemBackup() {
+      showToast("💾 Gerando arquivo de backup...");
+      window.location.href = "/api/system/backup";
+    }
+
+    // === MODAL EDITAR TUDO DO GRUPO ===
+    let currentGdGroupId = "";
+    function openGroupDetailsModal(groupId) {
+      const g = (groupsData || []).find((item) => item.id === groupId);
+      if (!g) return;
+      currentGdGroupId = groupId;
+      const p = g.settings || {};
+      const b = p.branding || { pack: "ig: @paulovenoy", author: "venoystudio.online" };
+
+      const avatarBox = document.getElementById("gdAvatarBox");
+      avatarBox.innerHTML = `<span>👥</span>${g.avatarUrl ? `<img src="${escapeAttr(g.avatarUrl)}" alt="" onerror="this.remove()" />` : ""}`;
+      document.getElementById("gdTitle").innerText = g.name || "Grupo";
+      document.getElementById("gdSubtitle").innerText = `${g.id} • ${g.size || 0} membros`;
+      document.getElementById("gdBadges").innerHTML = `
+        ${g.isOfficial ? '<span class="badge badge-official">💎 Oficial</span>' : ''}
+        ${g.isVip ? '<span class="badge badge-vip">🏰 VIP</span>' : ''}
+        ${g.isBotAdmin ? '<span class="badge badge-admin">👑 Admin</span>' : ''}
+      `;
+
+      document.getElementById("gdWelcome").checked = Boolean(p.welcome);
+      document.getElementById("gdExit").checked = Boolean(p.exit);
+      document.getElementById("gdAntiLink").checked = Boolean(p.antiLink);
+      document.getElementById("gdAutoSticker").checked = Boolean(p.autoSticker);
+      document.getElementById("gdBlockStickers").checked = Boolean(p.blockStickers);
+      document.getElementById("gdOnlyAdmins").checked = Boolean(p.onlyAdmins);
+      document.getElementById("gdChatter").checked = Boolean(p.chatter);
+      document.getElementById("gdBadWords").checked = Boolean(p.badWords);
+      document.getElementById("gdPack").value = b.pack || "";
+      document.getElementById("gdAuthor").value = b.author || "";
+      document.getElementById("gdPrefix").value = p.prefix || "/";
+      document.getElementById("gdCustomWelcome").value = p.customWelcome || "";
+      document.getElementById("gdCustomExit").value = p.customExit || "";
+
+      document.getElementById("groupDetailsModal").classList.add("show");
+    }
+    function closeGroupDetailsModal() {
+      document.getElementById("groupDetailsModal").classList.remove("show");
+    }
+    async function saveGroupDetailsModal() {
+      if (!currentGdGroupId) return;
+      const btn = document.getElementById("gdSaveBtn");
+      btn.disabled = true;
+      btn.innerText = "⏳ Salvando...";
+      try {
+        const payload = {
+          welcome: document.getElementById("gdWelcome").checked,
+          exit: document.getElementById("gdExit").checked,
+          antiLink: document.getElementById("gdAntiLink").checked,
+          autoSticker: document.getElementById("gdAutoSticker").checked,
+          blockStickers: document.getElementById("gdBlockStickers").checked,
+          onlyAdmins: document.getElementById("gdOnlyAdmins").checked,
+          chatter: document.getElementById("gdChatter").checked,
+          prefix: document.getElementById("gdPrefix").value.trim() || "/",
+          customWelcome: document.getElementById("gdCustomWelcome").value,
+          customExit: document.getElementById("gdCustomExit").value,
+          branding: {
+            pack: document.getElementById("gdPack").value.trim(),
+            author: document.getElementById("gdAuthor").value.trim(),
+          },
+        };
+        const badWordsActive = document.getElementById("gdBadWords").checked;
+
+        await Promise.all([
+          fetch(`/api/groups/${encodeURIComponent(currentGdGroupId)}/settings`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          }),
+          fetch(`/api/groups/${encodeURIComponent(currentGdGroupId)}/badwords`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ active: badWordsActive }),
+          }),
+        ]);
+
+        showToast("✅ Todas as configurações do grupo foram salvas!");
+        closeGroupDetailsModal();
+        await loadGroups();
+      } catch {
+        showToast("Erro ao salvar configurações do grupo", "error");
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "💾 Salvar Tudo";
+      }
+    }
+
+    // === MODAL EDITAR TUDO DO USUÁRIO ===
+    let currentUdUserId = "";
+    let currentUdJid = "";
+    async function openUserDetailsModal(userId) {
+      if (!userId) return;
+      currentUdUserId = userId;
+      currentUdJid = userId.includes("@") ? userId : `${String(userId).replace(/\D/g, "")}@s.whatsapp.net`;
+      document.getElementById("udTitle").innerText = "Carregando...";
+      document.getElementById("udSubtitle").innerText = currentUdJid;
+      document.getElementById("userDetailsModal").classList.add("show");
+
+      try {
+        const res = await fetch(`/api/users/${encodeURIComponent(userId)}`);
+        const data = await res.json();
+        if (!data.success || !data.user) {
+          showToast("Erro ao carregar usuário", "error");
+          return;
+        }
+        const u = data.user;
+        currentUdJid = u.jid || currentUdJid;
+        const initials = (u.name || "U").trim().slice(0, 2).toUpperCase();
+        document.getElementById("udAvatarBox").innerHTML = `<span>${escapeHtml(initials)}</span><img src="${escapeAttr(u.avatarUrl)}" alt="" onerror="this.remove()" />`;
+        document.getElementById("udTitle").innerText = u.name || u.id;
+        document.getElementById("udSubtitle").innerText = `+${u.id} • ${u.isVip ? "👑 VIP" : "Membro Comum"}`;
+        document.getElementById("udName").value = u.name || "";
+        document.getElementById("udIsVip").checked = Boolean(u.isVip);
+
+        const tierRaw = String(u.vipTier || "privado").toLowerCase();
+        let tierVal = "privado";
+        if (tierRaw.includes("supremo") || tierRaw.includes("servidor")) tierVal = "supremo";
+        else if (tierRaw.includes("grupo")) tierVal = "grupo";
+        else if (tierRaw.includes("oficial")) tierVal = "oficial";
+        document.getElementById("udVipTier").value = tierVal;
+
+        const eco = u.economy || {};
+        document.getElementById("udWallet").value = eco.wallet ?? 0;
+        document.getElementById("udBank").value = eco.bank ?? 0;
+        document.getElementById("udLevel").value = eco.level ?? 1;
+        document.getElementById("udXp").value = eco.xp ?? 0;
+
+        const badges = eco.badges || [];
+        document.getElementById("udBadgesBox").innerHTML = badges.length
+          ? `<div style="font-size: 0.76rem; color: var(--text-dim); margin-bottom: 0.35rem;">🏅 Conquistas (${badges.length}):</div>` +
+            badges.map((b) => `<span class="badge badge-admin" style="margin: 0.15rem;">${escapeHtml(b)}</span>`).join("")
+          : `<div style="font-size: 0.74rem; color: var(--text-dim);">🏅 Nenhuma conquista registrada ainda.</div>`;
+      } catch {
+        showToast("Erro ao comunicar com a API", "error");
+      }
+    }
+    function closeUserDetailsModal() {
+      document.getElementById("userDetailsModal").classList.remove("show");
+    }
+    async function saveUserDetailsModal() {
+      if (!currentUdUserId) return;
+      const btn = document.getElementById("udSaveBtn");
+      btn.disabled = true;
+      btn.innerText = "⏳ Salvando...";
+      try {
+        const payload = {
+          name: document.getElementById("udName").value.trim(),
+          isVip: document.getElementById("udIsVip").checked,
+          vipTier: document.getElementById("udVipTier").value,
+          economy: {
+            wallet: Number(document.getElementById("udWallet").value || 0),
+            bank: Number(document.getElementById("udBank").value || 0),
+            level: Number(document.getElementById("udLevel").value || 1),
+            xp: Number(document.getElementById("udXp").value || 0),
+          },
+        };
+        const res = await fetch(`/api/users/${encodeURIComponent(currentUdUserId)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast("✅ Perfil do usuário salvo com sucesso!");
+          closeUserDetailsModal();
+          await Promise.all([loadVips(), loadEconomy()]);
+        } else {
+          showToast(data.error || "Erro ao salvar usuário", "error");
+        }
+      } catch {
+        showToast("Erro na comunicação com o servidor", "error");
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "💾 Salvar Usuário";
+      }
+    }
+
+    async function restartBotFromHeader() {
+      if (!confirm("Deseja reiniciar o processo do Venoy Bot agora?")) return;
+      showToast("⏳ Reiniciando Venoy Bot...");
+      try {
+        const res = await fetch("/api/bot/restart", { method: "POST" });
+        const data = await res.json();
+        if (data.success) {
+          showToast("🔄 Reinicialização iniciada! Aguarde alguns segundos...");
+        } else {
+          showToast(data.error || "Erro ao reiniciar", "error");
+        }
+      } catch {
+        showToast("Reinicialização enviada ao servidor.");
+      }
+    }
+
+    // === MODAL DE PALAVRÕES PROIBIDOS POR GRUPO ===
+    let bwState = {
+      groupId: "",
+      words: [],
+      action: "delete",
+      defaultSuggestions: [],
+    };
+
+    async function openBadWordsModal(groupId = "") {
+      const select = document.getElementById("bwGroupSelect");
+      const activeGroups = (groupsData || []).filter((g) => !g.isGhost && g.isBotInGroup !== false);
+      if (!activeGroups.length) {
+        showToast("Nenhum grupo ativo disponível para configurar.", "error");
+        return;
+      }
+
+      select.innerHTML = activeGroups
+        .map((g) => `<option value="${escapeAttr(g.id)}">${escapeHtml(g.name || g.id)} (${g.size || 0} membros)</option>`)
+        .join("");
+
+      const targetId = groupId && activeGroups.some((g) => g.id === groupId)
+        ? groupId
+        : activeGroups[0].id;
+
+      select.value = targetId;
+      document.getElementById("badWordsModal").classList.add("show");
+      await loadBadWordsForSelectedGroup(targetId);
+    }
+
+    function closeBadWordsModal() {
+      document.getElementById("badWordsModal").classList.remove("show");
+    }
+
+    async function loadBadWordsForSelectedGroup(groupId) {
+      if (!groupId) return;
+      bwState.groupId = groupId;
+      try {
+        const res = await fetch(`/api/groups/${encodeURIComponent(groupId)}/badwords`);
+        const data = await res.json();
+        if (!data.success) {
+          showToast(data.error || "Erro ao carregar filtro do grupo", "error");
+          return;
+        }
+        bwState.words = Array.isArray(data.words) ? [...data.words] : [];
+        bwState.defaultSuggestions = Array.isArray(data.defaultSuggestions) ? data.defaultSuggestions : [];
+        document.getElementById("bwActiveToggle").checked = Boolean(data.active);
+        document.getElementById("bwUseGlobalToggle").checked = Boolean(data.useGlobal);
+        document.getElementById("bwCustomMessageInput").value = data.customMessage || "";
+        selectBadWordAction(data.action || "delete");
+        renderBadWordChips();
+      } catch (e) {
+        showToast("Erro ao carregar configurações de palavrões", "error");
+      }
+    }
+
+    function selectBadWordAction(action) {
+      bwState.action = action || "delete";
+      document.querySelectorAll("#bwActionGrid .bw-action-card").forEach((el) => {
+        el.classList.toggle("active", el.getAttribute("data-action") === bwState.action);
+      });
+    }
+
+    function renderBadWordChips() {
+      const container = document.getElementById("bwChipsContainer");
+      const countEl = document.getElementById("bwWordCount");
+      countEl.innerText = bwState.words.length;
+
+      if (!bwState.words.length) {
+        container.innerHTML = `<span style="font-size: 0.78rem; color: var(--text-dim);">Nenhuma palavra exclusiva cadastrada neste grupo. Adicione acima ou importe o padrão PT-BR.</span>`;
+        return;
+      }
+
+      container.innerHTML = bwState.words
+        .map(
+          (w, idx) => `
+            <span class="bw-chip">
+              <span>${escapeHtml(w)}</span>
+              <button type="button" title="Remover palavra" onclick="removeBadWordAt(${idx})">×</button>
+            </span>
+          `
+        )
+        .join("");
+    }
+
+    function addBadWordsFromInput() {
+      const input = document.getElementById("bwNewWordInput");
+      const raw = (input.value || "").trim();
+      if (!raw) return;
+      const parts = raw.split(/[\n,;]+/).map((s) => s.trim().toLowerCase()).filter(Boolean);
+      const set = new Set(bwState.words);
+      let added = 0;
+      for (const p of parts) {
+        if (!set.has(p)) {
+          set.add(p);
+          bwState.words.push(p);
+          added++;
+        }
+      }
+      input.value = "";
+      renderBadWordChips();
+      if (added > 0) showToast(`${added} palavra(s) adicionada(s) à lista.`);
+    }
+
+    function removeBadWordAt(index) {
+      bwState.words.splice(index, 1);
+      renderBadWordChips();
+    }
+
+    function clearGroupBadWords() {
+      if (!bwState.words.length) return;
+      bwState.words = [];
+      renderBadWordChips();
+      showToast("Lista limpa. Clique em Salvar para confirmar.");
+    }
+
+    function importDefaultBadWords() {
+      const defaults = bwState.defaultSuggestions.length
+        ? bwState.defaultSuggestions
+        : ["porra", "caralho", "puta", "fdp", "arrombado", "desgraçado", "merda", "bosta", "piranha", "vagabunda", "vsf", "tnc"];
+      const set = new Set(bwState.words);
+      let added = 0;
+      for (const w of defaults) {
+        if (!set.has(w)) {
+          set.add(w);
+          bwState.words.push(w);
+          added++;
+        }
+      }
+      renderBadWordChips();
+      showToast(added > 0 ? `✨ ${added} palavras padrão importadas!` : "Todas as palavras padrão já estão na lista.");
+    }
+
+    async function saveBadWordsModal() {
+      const groupId = bwState.groupId || document.getElementById("bwGroupSelect").value;
+      if (!groupId) return;
+
+      const btn = document.getElementById("bwSaveBtn");
+      btn.disabled = true;
+      btn.innerText = "⏳ Salvando...";
+
+      try {
+        const payload = {
+          active: document.getElementById("bwActiveToggle").checked,
+          words: bwState.words,
+          action: bwState.action,
+          useGlobal: document.getElementById("bwUseGlobalToggle").checked,
+          customMessage: document.getElementById("bwCustomMessageInput").value.trim(),
+        };
+
+        const res = await fetch(`/api/groups/${encodeURIComponent(groupId)}/badwords`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (data.success) {
+          const grp = groupsData.find((g) => g.id === groupId);
+          if (grp) {
+            if (!grp.settings) grp.settings = {};
+            grp.settings.badWords = Boolean(data.active);
+            grp.settings.badWordsCount = Array.isArray(data.words) ? data.words.length : 0;
+            renderGroups();
+          }
+          showToast("✅ Filtro de palavrões do grupo salvo com sucesso!");
+          closeBadWordsModal();
+        } else {
+          showToast(data.error || "Erro ao salvar filtro", "error");
+        }
+      } catch (e) {
+        showToast("Erro na comunicação com o servidor", "error");
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "💾 Salvar Filtro do Grupo";
+      }
+    }
+
+    // ESCAPE
+    function escapeHtml(str) {
+      if (!str) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function escapeAttr(str) {
+      if (!str) return "";
+      return String(str).replace(/'/g, "\\'").replace(/"/g, "&quot;");
+    }
+
+    // INICIALIZAÇÃO E AUTO-REFRESH
+    loadAllData();
+    setInterval(loadStatus, 10000);
+    setInterval(fetchLogs, 4000);
+  </script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+# Dependências
+node_modules/
+
+# Autenticação / sessão do WhatsApp
+assets/auth/baileys
+assets/auth/
+
+# Banco de dados local e pacotes gerados
+database/sticker-packs
+
+# Temporários e logs
+assets/temp/*
+!assets/temp/.gitkeep
+*.log
+*.pid
+npm-debug.log*
+yarn-error.log*
+
+# Ambiente
+.env
+.env.*
+!.env.example
+
+# Editor / SO
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Build / cache
+dist/
+.cache/
+coverage/
+
+# Banco de dados local (runtime)
+database/*.json
+!database/.gitkeep

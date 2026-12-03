@@ -1,0 +1,32 @@
+{
+  "name": "venoy-bot",
+  "version": "7.10.0",
+  "description": "Venoy Bot - bot multifuncional de WhatsApp com Baileys v7, mídia, stickers e IA.",
+  "main": "src/index.js",
+  "type": "module",
+  "private": true,
+  "author": "Paulo Venoy",
+  "license": "ISC",
+  "engines": {
+    "node": ">=22.8.0"
+  },
+  "scripts": {
+    "start": "node ./src/index.js",
+    "dev": "node --watch --watch-path=./src ./src/index.js",
+    "reset": "node ./src/index.js --reset",
+    "trocar-numero": "npm run reset",
+    "test": "node ./src/test.js",
+    "test:all": "node --test",
+    "clean": "node ./scripts/clean.js"
+  },
+  "dependencies": {
+    "axios": "^1.14.0",
+    "baileys": "^7.0.0-rc14",
+    "correios-brasil": "^3.0.6",
+    "node-cache": "^5.1.2",
+    "node-webpmux": "^3.2.1",
+    "openai": "^6.33.0",
+    "pino": "^10.3.1",
+    "qrcode-terminal": "^0.12.0"
+  }
+}

@@ -1,0 +1,1682 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Venoy Bot VIP • Acesso Privado e Figurinhas com Som Ilimitadas</title>
+  <meta name="description" content="Tenha o Venoy Bot 100% liberado no seu Privado (PV). Crie figurinhas com som (/som), sem filas, sem limites e com ativação imediata via PIX AtenasPay." />
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg: #06080e;
+      --bg-surface: #0b0f19;
+      --bg-card: #0f172a;
+      --bg-card-hover: #131e36;
+      --border: #1e293b;
+      --border-accent: #334155;
+      --primary: #0ea5e9;
+      --primary-light: #38bdf8;
+      --primary-glow: rgba(14, 165, 233, 0.25);
+      --emerald: #10b981;
+      --emerald-glow: rgba(16, 185, 129, 0.25);
+      --amber: #f59e0b;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --font-main: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-main);
+      line-height: 1.6;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* TOP ANNOUNCEMENT BAR */
+    .announcement-bar {
+      background: linear-gradient(90deg, #0369a1, #0284c7, #0369a1);
+      color: #fff;
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-align: center;
+      padding: 0.5rem 1rem;
+      letter-spacing: 0.02em;
+    }
+    .announcement-bar span {
+      background: rgba(0,0,0,0.25);
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      margin-right: 0.5rem;
+      font-size: 0.75rem;
+    }
+
+    /* HEADER & NAVBAR */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(6, 8, 14, 0.85);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(30, 41, 59, 0.6);
+      padding: 0.9rem 1.5rem;
+    }
+
+    .nav-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      text-decoration: none;
+      color: #fff;
+    }
+
+    .brand-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #0ea5e9, #0284c7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3rem;
+      box-shadow: 0 0 20px var(--primary-glow);
+    }
+
+    .brand-name {
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .brand-name span { color: var(--primary-light); }
+
+    .nav-links {
+      display: flex;
+      gap: 1.5rem;
+      align-items: center;
+    }
+
+    .nav-link {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: color 0.2s;
+    }
+    .nav-link:hover { color: #fff; }
+
+    .btn-cta-nav {
+      background: linear-gradient(135deg, #0ea5e9, #0284c7);
+      color: #fff;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.85rem;
+      padding: 0.55rem 1.25rem;
+      border-radius: 999px;
+      box-shadow: 0 4px 15px var(--primary-glow);
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .btn-cta-nav:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 25px rgba(14, 165, 233, 0.4);
+    }
+
+    @media (max-width: 768px) {
+      .nav-links { display: none; }
+    }
+
+    /* CONTAINER */
+    .container {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 0 1.5rem;
+    }
+
+    /* HERO SECTION */
+    .hero {
+      padding: 4.5rem 0 3.5rem;
+      text-align: center;
+      position: relative;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: rgba(14, 165, 233, 0.1);
+      border: 1px solid rgba(14, 165, 233, 0.3);
+      color: var(--primary-light);
+      padding: 0.35rem 1rem;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      margin-bottom: 1.5rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .hero-title {
+      font-size: 3.2rem;
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+      margin-bottom: 1.25rem;
+      max-width: 900px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .hero-title .highlight {
+      background: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-desc {
+      font-size: 1.15rem;
+      color: var(--text-muted);
+      max-width: 720px;
+      margin: 0 auto 2.25rem;
+      line-height: 1.6;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 2.5rem;
+    }
+
+    .btn-hero {
+      background: linear-gradient(135deg, #0ea5e9, #0284c7);
+      color: #fff;
+      text-decoration: none;
+      font-size: 1.05rem;
+      font-weight: 800;
+      padding: 0.95rem 2rem;
+      border-radius: 12px;
+      box-shadow: 0 10px 30px var(--primary-glow);
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      border: none;
+      cursor: pointer;
+    }
+    .btn-hero:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 40px rgba(14, 165, 233, 0.45);
+    }
+
+    .btn-hero-secondary {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--border-accent);
+      color: #fff;
+      text-decoration: none;
+      font-size: 1.05rem;
+      font-weight: 700;
+      padding: 0.95rem 1.75rem;
+      border-radius: 12px;
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+    .btn-hero-secondary:hover {
+      background: var(--bg-card);
+      border-color: var(--primary);
+    }
+
+    .hero-trust {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 1.75rem;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+    }
+    .hero-trust-item {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .hero-trust-item svg { color: var(--emerald); }
+
+    /* SECTION TITLE */
+    .section-header {
+      text-align: center;
+      margin-bottom: 3.5rem;
+    }
+    .section-tag {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--primary-light);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.5rem;
+    }
+    .section-title {
+      font-size: 2.25rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.75rem;
+    }
+    .section-subtitle {
+      font-size: 1rem;
+      color: var(--text-muted);
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    /* DESTAQUE DO /SOM (AUDIOCARD) */
+    .som-showcase {
+      background: linear-gradient(180deg, #0b1120 0%, #070a13 100%);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 3rem 2.5rem;
+      margin: 2rem 0 5rem;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+    }
+    .som-showcase::before {
+      content: '';
+      position: absolute;
+      top: -100px;
+      right: -100px;
+      width: 300px;
+      height: 300px;
+      background: var(--primary-glow);
+      filter: blur(80px);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .som-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 3rem;
+      align-items: center;
+    }
+
+    .som-content h3 {
+      font-size: 1.85rem;
+      font-weight: 800;
+      margin-bottom: 1rem;
+      line-height: 1.25;
+    }
+    .som-content p {
+      color: var(--text-muted);
+      margin-bottom: 1.5rem;
+      font-size: 0.98rem;
+    }
+
+    .feature-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      margin-bottom: 2rem;
+    }
+    .feature-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+      font-size: 0.92rem;
+    }
+    .feature-icon {
+      color: var(--emerald);
+      font-size: 1.1rem;
+      line-height: 1;
+      margin-top: 0.15rem;
+    }
+
+    /* SIMULAÇÃO DE CHAT DO WHATSAPP */
+    .chat-preview {
+      background: #0b141a;
+      border: 1px solid #1f2c34;
+      border-radius: 16px;
+      padding: 1.25rem;
+      box-shadow: 0 15px 35px rgba(0,0,0,0.5);
+      position: relative;
+    }
+
+    .chat-header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding-bottom: 0.85rem;
+      border-bottom: 1px solid #1f2c34;
+      margin-bottom: 1rem;
+    }
+    .chat-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: #0ea5e9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+    }
+    .chat-user-info {
+      flex: 1;
+    }
+    .chat-user-name {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #e9edef;
+    }
+    .chat-user-status {
+      font-size: 0.75rem;
+      color: #25d366;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .chat-user-status::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #25d366;
+    }
+
+    .chat-bubble {
+      background: #005c4b;
+      color: #e9edef;
+      border-radius: 12px 12px 2px 12px;
+      padding: 0.75rem 1rem;
+      margin-left: auto;
+      max-width: 85%;
+      margin-bottom: 0.85rem;
+      font-size: 0.88rem;
+    }
+
+    .chat-bubble-bot {
+      background: #202c33;
+      color: #e9edef;
+      border-radius: 12px 12px 12px 2px;
+      padding: 0.75rem 1rem;
+      margin-right: auto;
+      max-width: 90%;
+      margin-bottom: 0.85rem;
+      font-size: 0.88rem;
+      border-left: 3px solid var(--primary);
+    }
+
+    .audio-player-mock {
+      background: rgba(0,0,0,0.25);
+      border-radius: 8px;
+      padding: 0.6rem 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-top: 0.5rem;
+    }
+    .audio-play-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      color: #fff;
+    }
+    .audio-wave {
+      flex: 1;
+      height: 18px;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .wave-bar {
+      width: 3px;
+      background: #38bdf8;
+      border-radius: 2px;
+      animation: wavePulse 1.2s ease-in-out infinite alternate;
+    }
+    .wave-bar:nth-child(2) { animation-delay: 0.2s; height: 14px; }
+    .wave-bar:nth-child(3) { animation-delay: 0.4s; height: 18px; }
+    .wave-bar:nth-child(4) { animation-delay: 0.1s; height: 8px; }
+    .wave-bar:nth-child(5) { animation-delay: 0.5s; height: 16px; }
+    .wave-bar:nth-child(6) { animation-delay: 0.3s; height: 12px; }
+    .wave-bar:nth-child(7) { animation-delay: 0.6s; height: 15px; }
+
+    @keyframes wavePulse {
+      0% { transform: scaleY(0.4); }
+      100% { transform: scaleY(1); }
+    }
+
+    /* GRID DE BENEFÍCIOS DO ACESSO PRIVADO (PV) */
+    .pv-benefits-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 5rem;
+    }
+
+    .pv-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.75rem;
+      transition: all 0.2s;
+    }
+    .pv-card:hover {
+      border-color: var(--primary);
+      transform: translateY(-3px);
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+    }
+
+    .pv-card-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: rgba(14, 165, 233, 0.1);
+      border: 1px solid rgba(14, 165, 233, 0.2);
+      color: var(--primary-light);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .pv-card h4 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+    }
+    .pv-card p {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    /* SHOWCASE DE COMANDOS */
+    .commands-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 1.25rem;
+      margin-bottom: 5rem;
+    }
+
+    .command-box {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.25rem;
+      display: flex;
+      gap: 1rem;
+      align-items: flex-start;
+      transition: all 0.2s;
+    }
+    .command-box:hover {
+      border-color: var(--primary-light);
+      background: var(--bg-card);
+    }
+
+    .cmd-badge {
+      font-family: var(--font-mono);
+      background: #0284c7;
+      color: #fff;
+      padding: 0.35rem 0.65rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .cmd-details h5 {
+      font-size: 0.98rem;
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+    }
+    .cmd-details p {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    /* TABELA DE PLANOS VIP */
+    .plans-section {
+      padding: 3rem 0 6rem;
+    }
+
+    .plans-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.75rem;
+      align-items: stretch;
+      margin-bottom: 3.5rem;
+    }
+
+    @media (max-width: 992px) {
+      .plans-grid {
+        grid-template-columns: 1fr;
+        max-width: 480px;
+        margin-left: auto;
+        margin-right: auto;
+      }
+    }
+
+    .plan-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 2.25rem;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      transition: all 0.2s;
+    }
+    .plan-card:hover {
+      border-color: var(--border-accent);
+      transform: translateY(-4px);
+    }
+
+    .plan-card.featured {
+      background: linear-gradient(180deg, #0d1b30 0%, #0b1324 100%);
+      border: 2px solid var(--primary);
+      box-shadow: 0 15px 40px var(--primary-glow);
+      transform: scale(1.03);
+    }
+    .plan-card.featured:hover {
+      transform: scale(1.05);
+    }
+
+    .plan-tag {
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: linear-gradient(135deg, #0ea5e9, #0284c7);
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 0.3rem 1rem;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .plan-name {
+      font-size: 1.3rem;
+      font-weight: 800;
+      margin-bottom: 0.5rem;
+    }
+
+    .plan-desc {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 1.5rem;
+      min-height: 40px;
+    }
+
+    .plan-price {
+      display: flex;
+      align-items: baseline;
+      gap: 0.3rem;
+      margin-bottom: 1.75rem;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .plan-currency {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .plan-value {
+      font-size: 2.75rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: #fff;
+    }
+    .plan-period {
+      font-size: 0.85rem;
+      color: var(--emerald);
+      font-weight: 700;
+    }
+
+    .plan-features {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      margin-bottom: 2rem;
+      flex: 1;
+    }
+    .plan-feature-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.65rem;
+      font-size: 0.88rem;
+      color: #e2e8f0;
+    }
+    .plan-feature-icon {
+      color: var(--emerald);
+      font-weight: 700;
+      font-size: 1rem;
+      line-height: 1;
+      margin-top: 0.15rem;
+    }
+
+    .btn-select-plan {
+      background: var(--bg-card);
+      border: 1px solid var(--border-accent);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.95rem;
+      padding: 0.85rem 1.5rem;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+      width: 100%;
+      text-align: center;
+    }
+    .btn-select-plan:hover {
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+    .plan-card.featured .btn-select-plan {
+      background: linear-gradient(135deg, #0ea5e9, #0284c7);
+      border-color: transparent;
+      box-shadow: 0 4px 15px var(--primary-glow);
+    }
+    .plan-card.featured .btn-select-plan:hover {
+      box-shadow: 0 6px 25px rgba(14, 165, 233, 0.5);
+    }
+
+    /* SEÇÃO DE CHECKOUT PIX EM TEMPO REAL */
+    .checkout-box {
+      background: var(--bg-surface);
+      border: 2px solid var(--primary);
+      border-radius: 24px;
+      padding: 3rem;
+      max-width: 680px;
+      margin: 0 auto;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.5);
+      position: relative;
+    }
+
+    .checkout-step-title {
+      font-size: 1.4rem;
+      font-weight: 800;
+      margin-bottom: 0.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .form-group {
+      margin-bottom: 1.25rem;
+      text-align: left;
+    }
+    .form-label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #cbd5e1;
+      margin-bottom: 0.45rem;
+    }
+    .form-control {
+      width: 100%;
+      background: #060911;
+      border: 1px solid var(--border-accent);
+      border-radius: 12px;
+      padding: 0.9rem 1.15rem;
+      color: #fff;
+      font-size: 1rem;
+      font-family: var(--font-main);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .form-control:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-glow);
+    }
+
+    .btn-checkout {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #fff;
+      font-size: 1.15rem;
+      font-weight: 800;
+      padding: 1.05rem 2rem;
+      border-radius: 14px;
+      width: 100%;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.65rem;
+      box-shadow: 0 10px 25px var(--emerald-glow);
+      transition: all 0.2s;
+      margin-top: 1rem;
+    }
+    .btn-checkout:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 35px rgba(16, 185, 129, 0.4);
+    }
+    .btn-checkout:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* CARD DO PIX GERADO */
+    .pix-result-container {
+      display: none;
+      text-align: center;
+      padding-top: 1rem;
+    }
+    .pix-result-container.active {
+      display: block;
+    }
+
+    .pix-qr-wrapper {
+      background: #fff;
+      padding: 1rem;
+      border-radius: 16px;
+      display: inline-block;
+      margin: 1.5rem 0;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+    }
+    .pix-qr-img {
+      width: 230px;
+      height: 230px;
+      display: block;
+    }
+
+    .copia-cola-box {
+      background: #060911;
+      border: 1px dashed var(--border-accent);
+      border-radius: 12px;
+      padding: 0.85rem;
+      margin-bottom: 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .copia-cola-text {
+      flex: 1;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--primary-light);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      text-align: left;
+    }
+    .btn-copy-pix {
+      background: var(--bg-card);
+      border: 1px solid var(--border-accent);
+      color: #fff;
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+    .btn-copy-pix:hover {
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+
+    .status-poller {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.6rem;
+      font-size: 0.9rem;
+      color: var(--amber);
+      font-weight: 600;
+      margin-top: 1.5rem;
+    }
+    .pulse-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--amber);
+      animation: pulseAnim 1.2s infinite;
+    }
+    @keyframes pulseAnim {
+      0% { transform: scale(0.8); opacity: 0.5; }
+      50% { transform: scale(1.3); opacity: 1; }
+      100% { transform: scale(0.8); opacity: 0.5; }
+    }
+
+    .success-alert {
+      display: none;
+      background: rgba(16, 185, 129, 0.15);
+      border: 2px solid var(--emerald);
+      border-radius: 16px;
+      padding: 2rem;
+      margin-top: 1.5rem;
+      text-align: center;
+    }
+    .success-alert.active {
+      display: block;
+      animation: popIn 0.3s ease-out;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.9); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* FAQ */
+    .faq-section {
+      padding: 3rem 0 5rem;
+      max-width: 800px;
+      margin: 0 auto;
+    }
+    .faq-item {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin-bottom: 1rem;
+      overflow: hidden;
+    }
+    .faq-question {
+      padding: 1.25rem 1.5rem;
+      font-weight: 700;
+      font-size: 1.05rem;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      user-select: none;
+    }
+    .faq-question:hover { color: var(--primary-light); }
+    .faq-answer {
+      padding: 0 1.5rem 1.25rem;
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      line-height: 1.6;
+      display: none;
+    }
+    .faq-item.active .faq-answer { display: block; }
+    .faq-item.active .faq-toggle { transform: rotate(180deg); }
+    .faq-toggle { transition: transform 0.2s; }
+
+    /* FOOTER */
+    .footer {
+      border-top: 1px solid var(--border);
+      padding: 3rem 0;
+      text-align: center;
+      color: var(--text-dim);
+      font-size: 0.88rem;
+    }
+    .footer p { margin-bottom: 0.5rem; }
+
+    /* WHATSAPP FLOATING BUTTON */
+    .whatsapp-float {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #25d366;
+      color: #fff;
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.85rem;
+      box-shadow: 0 8px 25px rgba(37, 211, 102, 0.4);
+      z-index: 999;
+      text-decoration: none;
+      transition: all 0.2s;
+    }
+    .whatsapp-float:hover {
+      transform: scale(1.08);
+      box-shadow: 0 12px 35px rgba(37, 211, 102, 0.6);
+    }
+    .whatsapp-status {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 14px;
+      height: 14px;
+      background: #10b981;
+      border: 2px solid #fff;
+      border-radius: 50%;
+    }
+
+    /* TOAST */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 0.85rem 1.5rem;
+      border-radius: 10px;
+      color: #fff;
+      font-weight: 600;
+      font-size: 0.9rem;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+      z-index: 1000;
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .toast.active { transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+
+  <!-- ANNOUNCEMENT BAR -->
+  <div class="announcement-bar">
+    <span>⚡ ATIVAÇÃO IMEDIATA</span> Figurinhas com Som nativo (/som) e Acesso Privado Vitalício liberados via PIX AtenasPay!
+  </div>
+
+  <!-- NAVBAR -->
+  <header class="header">
+    <div class="nav-container">
+      <a href="#" class="brand">
+        <div class="brand-logo">💙</div>
+        <div class="brand-name">VENOY <span>BOT</span></div>
+      </a>
+
+      <nav class="nav-links">
+        <a href="#som" class="nav-link">Figurinhas com Som</a>
+        <a href="#privado" class="nav-link">Acesso Privado</a>
+        <a href="#comandos" class="nav-link">Comandos</a>
+        <a href="#planos" class="nav-link">Planos VIP</a>
+        <a href="#faq" class="nav-link">Dúvidas</a>
+      </nav>
+
+      <a href="#checkout" class="btn-cta-nav">
+        ⚡ Comprar Acesso VIP
+      </a>
+    </div>
+  </header>
+
+  <!-- HERO SECTION -->
+  <section class="hero">
+    <div class="container">
+      <div class="hero-badge">
+        👑 VIP Exclusivo • Venoy Studio
+      </div>
+
+      <h1 class="hero-title">
+        Tenha o Venoy Bot <span class="highlight">100% Liberado no seu Privado.</span> Figurinhas com Som Ilimitadas.
+      </h1>
+
+      <p class="hero-desc">
+        Chega de esperar em grupos lotados, filas lentas ou figurinhas cortadas. Ative seu acesso VIP vitalício em menos de 15 segundos via PIX automático e converse diretamente com o bot no seu 1 a 1 do WhatsApp.
+      </p>
+
+      <div class="hero-actions">
+        <a href="#checkout" class="btn-hero">
+          ⚡ Ativar VIP Imediato — R$ 7,99
+        </a>
+        <a href="#som" class="btn-hero-secondary">
+          🔊 Ver Como Funciona o /som
+        </a>
+      </div>
+
+      <div class="hero-trust">
+        <div class="hero-trust-item">
+          <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
+          Ativação Automática via PIX
+        </div>
+        <div class="hero-trust-item">
+          <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
+          Uso Direto no Privado (PV)
+        </div>
+        <div class="hero-trust-item">
+          <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
+          Figurinhas com Som até 30s
+        </div>
+        <div class="hero-trust-item">
+          <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
+          Pagamento Único Vitalício
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SEÇÃO DESTAQUE: O PODER DO /SOM -->
+  <section id="som" class="container">
+    <div class="som-showcase">
+      <div class="som-grid">
+        <div class="som-content">
+          <div class="section-tag">✨ TECNOLOGIA EXCLUSIVA VENOY</div>
+          <h3>Crie Figurinhas com Som Nativo que Tocam Direto no WhatsApp</h3>
+          <p>
+            Com o comando exclusivo <strong>/som</strong> (ou <strong>/figsom</strong>), o bot une o vídeo animado com o áudio original de até <strong>30 segundos</strong> em uma única figurinha sonora de alta fidelidade.
+          </p>
+
+          <ul class="feature-list">
+            <li class="feature-item">
+              <span class="feature-icon">✔</span>
+              <span><strong>Áudio Cristalino em Loop:</strong> Sincronização impecável sem cortes secos de 5 segundos.</span>
+            </li>
+            <li class="feature-item">
+              <span class="feature-icon">✔</span>
+              <span><strong>Comando /to-video Integrado:</strong> Gostou de uma figurinha? Responda com <code>/to-video</code> e o bot converte de volta em vídeo MP4 para você postar nos seus Status ou Reels.</span>
+            </li>
+            <li class="feature-item">
+              <span class="feature-icon">✔</span>
+              <span><strong>Zero Fila de Espera:</strong> Membros VIP contam com processamento paralelo acelerado em servidor de alta performance.</span>
+            </li>
+          </ul>
+
+          <a href="#checkout" class="btn-hero" style="font-size: 0.95rem; padding: 0.75rem 1.5rem;">
+            ⚡ Quero Criar Figurinhas com Som
+          </a>
+        </div>
+
+        <div class="som-visual">
+          <!-- SIMULAÇÃO DO CHAT DO WHATSAPP -->
+          <div class="chat-preview">
+            <div class="chat-header">
+              <div class="chat-avatar">🤖</div>
+              <div class="chat-user-info">
+                <div class="chat-user-name">Venoy Bot • Oficial VIP</div>
+                <div class="chat-user-status">Online no Privado</div>
+              </div>
+            </div>
+
+            <div class="chat-bubble">
+              /som
+            </div>
+
+            <div class="chat-bubble-bot">
+              <div style="font-size: 0.78rem; color: var(--primary-light); font-weight: 700; margin-bottom: 0.25rem;">
+                🔊 FIGURINHA COM SOM GERADA COM SUCESSO!
+              </div>
+              <div style="font-size: 0.82rem; margin-bottom: 0.5rem;">
+                Figurinha animada + áudio sincronizado entregues no seu privado sem filas.
+              </div>
+              <div class="audio-player-mock">
+                <div class="audio-play-btn">▶</div>
+                <div class="audio-wave">
+                  <div class="wave-bar"></div>
+                  <div class="wave-bar"></div>
+                  <div class="wave-bar"></div>
+                  <div class="wave-bar"></div>
+                  <div class="wave-bar"></div>
+                  <div class="wave-bar"></div>
+                  <div class="wave-bar"></div>
+                </div>
+                <span style="font-size: 0.75rem; color: #94a3b8; font-family: var(--font-mono);">0:28</span>
+              </div>
+            </div>
+
+            <div class="chat-bubble">
+              /to-video
+            </div>
+
+            <div class="chat-bubble-bot">
+              <div style="font-size: 0.8rem;">
+                🎬 Vídeo MP4 reconstruído com áudio broadcast entregue!
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BENEFÍCIOS DO ACESSO PRIVADO (PV) -->
+  <section id="privado" class="container">
+    <div class="section-header">
+      <div class="section-tag">🔒 LIBERDADE E VELOCIDADE</div>
+      <h2 class="section-title">Por que ter o Bot no Privado (PV) muda tudo?</h2>
+      <p class="section-subtitle">
+        Sem o caos de mensagens de grupos, sem ninguém ver o que você pesquisa e com processamento prioritário em tempo real.
+      </p>
+    </div>
+
+    <div class="pv-benefits-grid">
+      <div class="pv-card">
+        <div class="pv-card-icon">🔒</div>
+        <h4>Privacidade Total</h4>
+        <p>Crie suas figurinhas pessoais, fotos de amigos e áudios engraçados sem que ninguém do grupo veja ou salve antes de você.</p>
+      </div>
+
+      <div class="pv-card">
+        <div class="pv-card-icon">⚡</div>
+        <h4>Fila Zero e Sem Delay</h4>
+        <p>Enquanto usuários grátis aguardam em filas lentas nos grupos, seu acesso VIP conta com streaming direto de execução.</p>
+      </div>
+
+      <div class="pv-card">
+        <div class="pv-card-icon">🤖</div>
+        <h4>Seu Assistente com IA</h4>
+        <p>Converse com a IA Venoy no privado para tirar dúvidas, redigir mensagens, criar piadas ou estudar diretamente pelo WhatsApp.</p>
+      </div>
+
+      <div class="pv-card">
+        <div class="pv-card-icon">👑</div>
+        <h4>Economia & vCoins</h4>
+        <p>Use os comandos de economia como <code>/daily</code>, <code>/roubar</code>, <code>/cacaniquel</code> e <code>/perfil</code> para subir no ranking global de magnatas.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMANDOS EM DESTAQUE -->
+  <section id="comandos" class="container">
+    <div class="section-header">
+      <div class="section-tag">🛠️ CATÁLOGO DE COMANDOS</div>
+      <h2 class="section-title">Os Comandos Mais Poderosos na Ponta dos Dedos</h2>
+      <p class="section-subtitle">
+        Mais de 186 comandos inteligentes que você poderá usar diretamente no privado com o bot.
+      </p>
+    </div>
+
+    <div class="commands-grid">
+      <div class="command-box">
+        <div class="cmd-badge">/som</div>
+        <div class="cmd-details">
+          <h5>Figurinha com Som Nativo</h5>
+          <p>Transforma qualquer vídeo ou áudio em figurinha animada com som que toca no WhatsApp.</p>
+        </div>
+      </div>
+
+      <div class="command-box">
+        <div class="cmd-badge">/to-video</div>
+        <div class="cmd-details">
+          <h5>Figurinha para Vídeo MP4</h5>
+          <p>Converte figurinhas estáticas ou animadas de volta em vídeo com áudio original.</p>
+        </div>
+      </div>
+
+      <div class="command-box">
+        <div class="cmd-badge">/s</div>
+        <div class="cmd-details">
+          <h5>Figurinha Instantânea</h5>
+          <p>Criação instantânea de figurinhas estáticas ou em movimento a partir de fotos e vídeos.</p>
+        </div>
+      </div>
+
+      <div class="command-box">
+        <div class="cmd-badge">/perfil</div>
+        <div class="cmd-details">
+          <h5>Cartão VIP & Conquistas</h5>
+          <p>Gera seu cartão luxuoso com foto de perfil, saldo de vCoins, nível, XP e galeria de medalhas.</p>
+        </div>
+      </div>
+
+      <div class="command-box">
+        <div class="cmd-badge">/venoy</div>
+        <div class="cmd-details">
+          <h5>Inteligência Artificial</h5>
+          <p>Chatbot inteligente com IA para responder perguntas, criar textos e roteiros no seu PV.</p>
+        </div>
+      </div>
+
+      <div class="command-box">
+        <div class="cmd-badge">/cacaniquel</div>
+        <div class="cmd-details">
+          <h5>Cassino & Caça-Níquel</h5>
+          <p>Aposte seus vCoins na slot machine com carretéis de frutas e jackpot 777 de até 15x.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TABELA DE PLANOS -->
+  <section id="planos" class="plans-section container">
+    <div class="section-header">
+      <div class="section-tag">💎 ESCOLHA SEU ACESSO</div>
+      <h2 class="section-title">Planos Transparentes e Sem Mensalidade</h2>
+      <p class="section-subtitle">
+        Pague uma única vez via PIX e tenha acesso vitalício garantido com suporte direto do desenvolvedor.
+      </p>
+    </div>
+
+    <div class="plans-grid">
+      <!-- PLANO 1: VIP PRIVADO -->
+      <div class="plan-card featured" id="cardPlan1">
+        <div class="plan-tag">🔥 O Mais Vendido</div>
+        <div class="plan-name">VIP Privado Vitalício</div>
+        <div class="plan-desc">Acesso ilimitado ao bot no seu Privado (PV) com criação irrestrita de figurinhas com som.</div>
+        <div class="plan-price">
+          <span class="plan-currency">R$</span>
+          <span class="plan-value">7,99</span>
+          <span class="plan-period">/ pagamento único</span>
+        </div>
+        <ul class="plan-features">
+          <li class="plan-feature-item">
+            <span class="plan-feature-icon">✔</span>
+            <span><strong>Uso liberado no Privado (PV)</strong></span>
+          </li>
+          <li class="plan-feature-item">
+            <span class="plan-feature-icon">✔</span>
+            <span><strong>Figurinhas com Som (/som)</strong> de até 30 segundos</span>
+          </li>
+          <li class="plan-feature-item">
+            <span class="plan-feature-icon">✔</span>
+            <span>Conversor de figurinhas em vídeo (/to-video)</span>
+          </li>
+          <li class="plan-feature-item">
+            <span class="plan-feature-icon">✔</span>
+            <span>Sem filas e processamento prioritário</span>
+          </li>
+          <li class="plan-feature-item">
+            <span class="plan-feature-icon">✔</span>
+            <span>Acesso vitalício para sempre</span>
+          </li>
+        </ul>
+        <button class="btn-select-plan" onclick="selectPlan(1, 7.99, 'VIP Privado Vitalício')">
+          ⚡ Escolher Plano de R$ 7,99
+        </button>
+      </div>
+
+      <!-- PLANO 2: VIP PRIVADO + GRUPO OFICIAL + BENEFÍCIOS -->
+      <div class="plan-card" id="cardPlan2">
+        <div class="plan-name">VIP Privado + Grupo Oficial + Benefícios</div>
+        <div class="plan-desc">Acesso no Privado + Entrada exclusiva no Grupo VIP Oficial com benefícios especiais.</div>
+        <div class="plan-price">
+          <span class="plan-currency">R$</span>
+          <span class="plan-value">13,99</span>
+          <span class="plan-period">/ pagamento único</span>
+        </div>
+        <ul class="plan-features">
+          <li class="plan-feature-item">
+            <span class="plan-feature-icon">✔</span>
+            <span><strong>Tudo do Plano VIP Privado</strong></span>
+          </li>
+          <li class="plan-feature-item">
+            <span class="plan-feature-icon">✔</span>
+            <span><strong>Entrada no Grupo VIP Oficial</strong> de Figurinhas</span>
+          </li>
+          <li class="plan-feature-item">
+            <span class="plan-feature-icon">✔</span>
+            <span>Personalização de pacote e autor (/rename)</span>
+          </li>
+          <li class="plan-feature-item">
+            <span class="plan-feature-icon">✔</span>
+            <span>Download de TikTok sem marca d'água e Reels</span>
+          </li>
+          <li class="plan-feature-item">
+            <span class="plan-feature-icon">✔</span>
+            <span>Insígnia de Cidadão VIP no /perfil + Bônus</span>
+          </li>
+        </ul>
+        <button class="btn-select-plan" onclick="selectPlan(2, 13.99, 'VIP Privado + Grupo Oficial + Benefícios')">
+          Escolher Plano de R$ 13,99
+        </button>
+      </div>
+
+      <!-- PLANO 3: BOT NO SEU GRUPO -->
+      <div class="plan-card" id="cardPlan3">
+        <div class="plan-name">VIP Bot no seu Grupo</div>
+        <div class="plan-desc">Para administradores que desejam colocar o Venoy Bot em seu grupo com moderação completa.</div>
+        <div class="plan-price">
+          <span class="plan-currency">R$</span>
+          <span class="plan-value">17,99</span>
+          <span class="plan-period">/ pagamento único</span>
+        </div>
+        <ul class="plan-features">
+          <li class="plan-feature-item">
+            <span class="plan-feature-icon">✔</span>
+            <span><strong>Tudo do VIP Privado + Grupo Oficial</strong></span>
+          </li>
+          <li class="plan-feature-item">
+            <span class="plan-feature-icon">✔</span>
+            <span><strong>Bot liberado em 1 Grupo Próprio seu</strong></span>
+          </li>
+          <li class="plan-feature-item">
+            <span class="plan-feature-icon">✔</span>
+            <span>Boas-vindas automáticas aos novos membros</span>
+          </li>
+          <li class="plan-feature-item">
+            <span class="plan-feature-icon">✔</span>
+            <span>Moderação anti-link, anti-spam e auto-sticker</span>
+          </li>
+          <li class="plan-feature-item">
+            <span class="plan-feature-icon">✔</span>
+            <span>Comandos de economia e entretenimento no grupo</span>
+          </li>
+        </ul>
+        <button class="btn-select-plan" onclick="selectPlan(3, 17.99, 'VIP Bot no seu Grupo')">
+          Escolher Plano de R$ 17,99
+        </button>
+      </div>
+    </div>
+
+    <!-- ÁREA DE CHECKOUT PIX (ATENASPAY) -->
+    <div class="checkout-box" id="checkout">
+      <div id="checkoutForm">
+        <div class="checkout-step-title">
+          <span>⚡</span> Ativação Imediata via PIX
+        </div>
+        <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.5rem;">
+          Plano selecionado: <strong id="selectedPlanName" style="color: var(--primary-light);">VIP Privado Vitalício (R$ 7,99)</strong>
+        </p>
+
+        <div class="form-group">
+          <label class="form-label">Seu WhatsApp (com DDD):</label>
+          <input
+            type="tel"
+            class="form-control"
+            id="inputPhone"
+            placeholder="(11) 99999-9999"
+            maxlength="15"
+            oninput="formatPhoneInput(this)"
+          />
+          <div style="font-size: 0.78rem; color: var(--text-dim); margin-top: 0.35rem;">
+            * É por este número que o bot identificará e ativará seu acesso VIP automaticamente.
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Seu Nome ou Apelido (Opcional):</label>
+          <input
+            type="text"
+            class="form-control"
+            id="inputName"
+            placeholder="Ex: Paulo ou Seu @ do Insta"
+          />
+        </div>
+
+        <button class="btn-checkout" id="btnSubmitPayment" onclick="generatePixPayment()">
+          <span>⚡ Gerar PIX e Liberar VIP Agora</span>
+        </button>
+
+        <div style="text-align: center; margin-top: 1rem; font-size: 0.8rem; color: var(--text-dim);">
+          🔒 Pagamento processado de forma 100% segura via <strong>AtenasPay Gateway</strong>.
+        </div>
+      </div>
+
+      <!-- RESULTADO DO PIX GERADO -->
+      <div class="pix-result-container" id="pixResult">
+        <div style="font-size: 1.25rem; font-weight: 800; color: #fff;">
+          📱 Escaneie o QR Code ou Copie o Código PIX
+        </div>
+        <p style="color: var(--text-muted); font-size: 0.88rem; margin-top: 0.35rem;">
+          Valor: <strong id="pixDisplayAmount" style="color: var(--emerald);">R$ 7,99</strong> • Expira em 15 minutos
+        </p>
+
+        <div class="pix-qr-wrapper">
+          <img src="" alt="QR Code PIX" id="pixQrImg" class="pix-qr-img" />
+        </div>
+
+        <div class="copia-cola-box">
+          <div class="copia-cola-text" id="pixCopiaColaText">Carregando código PIX...</div>
+          <button class="btn-copy-pix" id="btnCopyPix" onclick="copyPixCode()">
+            📋 Copiar PIX
+          </button>
+        </div>
+
+        <div class="status-poller" id="statusPoller">
+          <div class="pulse-dot"></div>
+          <span>Aguardando confirmação do banco em tempo real...</span>
+        </div>
+
+        <!-- MENSAGEM DE SUCESSO -->
+        <div class="success-alert" id="successAlert">
+          <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">🎉</div>
+          <h3 style="color: var(--emerald); font-size: 1.5rem; margin-bottom: 0.5rem;">PAGAMENTO APROVADO!</h3>
+          <p style="color: #cbd5e1; font-size: 0.95rem; margin-bottom: 1.25rem;">
+            Seu acesso VIP já foi ativado com sucesso nos nossos servidores! O bot já te enviou uma mensagem de boas-vindas no WhatsApp.
+          </p>
+          <a
+            href="https://web.whatsapp.com"
+            target="_blank"
+            class="btn-hero"
+            style="display: inline-flex; font-size: 0.95rem; padding: 0.75rem 1.75rem;"
+          >
+            💬 Abrir WhatsApp e Chamar o Bot
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq" class="container faq-section">
+    <div class="section-header">
+      <div class="section-tag">❓ DÚVIDAS FREQUENTES</div>
+      <h2 class="section-title">Perguntas Frequentes</h2>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question" onclick="toggleFaq(this)">
+        Como o bot sabe que fui eu quem pagou?
+        <span class="faq-toggle">▼</span>
+      </div>
+      <div class="faq-answer">
+        No momento em que você digita o seu número de WhatsApp no formulário, a nossa API vincula a transação da AtenasPay ao seu identificador. Assim que o PIX é aprovado no banco, o sistema adiciona seu número automaticamente na lista de VIPs e o bot já te chama no privado com a confirmação!
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question" onclick="toggleFaq(this)">
+        O acesso é vitalício mesmo ou tem mensalidade?
+        <span class="faq-toggle">▼</span>
+      </div>
+      <div class="faq-answer">
+        É pagamento único vitalício! Você paga apenas uma vez (a partir de R$ 7,99) e tem acesso permanente para sempre, sem nenhuma cobrança recorrente, renovação automática ou mensalidade escondida.
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question" onclick="toggleFaq(this)">
+        Funciona tanto no iPhone quanto no Android?
+        <span class="faq-toggle">▼</span>
+      </div>
+      <div class="faq-answer">
+        Sim! O Venoy Bot opera nativamente nos servidores do WhatsApp, portanto funciona com 100% de compatibilidade em qualquer aparelho (Android, iOS/iPhone, WhatsApp Web e Desktop).
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question" onclick="toggleFaq(this)">
+        O que acontece se eu precisar de ajuda ou suporte?
+        <span class="faq-toggle">▼</span>
+      </div>
+      <div class="faq-answer">
+        Você conta com suporte direto e automatizado diretamente no privado do bot. Qualquer dúvida ou comando pode ser consultado digitando /ajuda no WhatsApp a qualquer momento.
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="container">
+      <p><strong>Venoy Bot Oficial</strong> — Todos os direitos reservados.</p>
+      <p style="font-size: 0.8rem;">Tecnologia de Pagamentos Seguros processada via AtenasPay Gateway.</p>
+    </div>
+  </footer>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let currentPlanId = 1;
+    let currentPlanAmount = 7.99;
+    let currentPlanName = "VIP Privado Vitalício";
+    let pollInterval = null;
+    let activeTxId = null;
+
+    function formatPhoneInput(input) {
+      let value = input.value.replace(/\D/g, "");
+      if (value.length > 11) value = value.slice(0, 11);
+      if (value.length > 10) {
+        input.value = `(${value.slice(0, 2)}) ${value.slice(2, 7)}-${value.slice(7)}`;
+      } else if (value.length > 6) {
+        input.value = `(${value.slice(0, 2)}) ${value.slice(2, 6)}-${value.slice(6)}`;
+      } else if (value.length > 2) {
+        input.value = `(${value.slice(0, 2)}) ${value.slice(2)}`;
+      } else {
+        input.value = value;
+      }
+    }
+
+    function selectPlan(planId, amount, name) {
+      currentPlanId = planId;
+      currentPlanAmount = amount;
+      currentPlanName = name;
+
+      document.querySelectorAll(".plan-card").forEach(c => c.classList.remove("featured"));
+      const targetCard = document.getElementById(`cardPlan${planId}`);
+      if (targetCard) targetCard.classList.add("featured");
+
+      const label = document.getElementById("selectedPlanName");
+      if (label) {
+        label.innerText = `${name} (R$ ${amount.toFixed(2).replace('.', ',')})`;
+      }
+
+      const checkoutElem = document.getElementById("checkout");
+      if (checkoutElem) {
+        checkoutElem.scrollIntoView({ behavior: "smooth" });
+      }
+    }
+
+    async function generatePixPayment() {
+      const rawPhone = document.getElementById("inputPhone").value.replace(/\D/g, "");
+      const name = document.getElementById("inputName").value.trim();
+      const btn = document.getElementById("btnSubmitPayment");
+
+      if (!rawPhone || rawPhone.length < 10) {
+        showToast("Por favor, digite seu WhatsApp com DDD!");
+        document.getElementById("inputPhone").focus();
+        return;
+      }
+
+      // Adiciona DDI 55 caso não tenha
+      const fullPhone = rawPhone.startsWith("55") ? rawPhone : `55${rawPhone}`;
+
+      btn.disabled = true;
+      btn.innerHTML = `<span>⏳ Gerando PIX Seguro na AtenasPay...</span>`;
+
+      try {
+        const response = await fetch("/api/checkout/create", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            phone: fullPhone,
+            planId: currentPlanId,
+            name: name || undefined,
+          }),
+        });
+
+        const data = await response.json();
+
+        if (!data.success) {
+          throw new Error(data.error || "Falha ao gerar cobrança");
+        }
+
+        activeTxId = data.transactionId;
+        renderPixResult(data);
+        startStatusPolling(activeTxId);
+      } catch (err) {
+        showToast(err.message || "Erro na geração do PIX. Tente novamente.");
+        btn.disabled = false;
+        btn.innerHTML = `<span>⚡ Gerar PIX e Liberar VIP Agora</span>`;
+      }
+    }
+
+    function renderPixResult(data) {
+      document.getElementById("checkoutForm").style.display = "none";
+      const pixBox = document.getElementById("pixResult");
+      pixBox.classList.add("active");
+
+      document.getElementById("pixDisplayAmount").innerText = `R$ ${Number(data.amount).toFixed(2).replace('.', ',')}`;
+      document.getElementById("pixCopiaColaText").innerText = data.pixCopiaCola || "";
+
+      const qrImg = document.getElementById("pixQrImg");
+      if (data.qrCodeBase64) {
+        qrImg.src = data.qrCodeBase64.startsWith("data:")
+          ? data.qrCodeBase64
+          : `data:image/png;base64,${data.qrCodeBase64}`;
+      }
+    }
+
+    function copyPixCode() {
+      const text = document.getElementById("pixCopiaColaText").innerText;
+      if (!text || text.includes("Carregando")) return;
+
+      navigator.clipboard.writeText(text).then(() => {
+        const btn = document.getElementById("btnCopyPix");
+        btn.innerText = "✔ Copiado com Sucesso!";
+        btn.style.background = "#10b981";
+        showToast("Código Copia e Cola copiado! Abra o app do seu banco para pagar.");
+
+        setTimeout(() => {
+          btn.innerText = "📋 Copiar PIX";
+          btn.style.background = "";
+        }, 3000);
+      }).catch(() => {
+        showToast("Selecione e copie o texto manualmente.");
+      });
+    }
+
+    function startStatusPolling(txId) {
+      if (pollInterval) clearInterval(pollInterval);
+
+      pollInterval = setInterval(async () => {
+        try {
+          const res = await fetch(`/api/checkout/status/${txId}`);
+          const data = await res.json();
+
+          if (data.success && data.paid) {
+            clearInterval(pollInterval);
+            pollInterval = null;
+
+            document.getElementById("statusPoller").style.display = "none";
+            document.getElementById("successAlert").classList.add("active");
+            showToast("🎉 PAGAMENTO APROVADO COM SUCESSO!");
+          }
+        } catch (e) {
+          // Erro de rede pontual, continua polling
+        }
+      }, 3500);
+    }
+
+    function toggleFaq(elem) {
+      const parent = elem.parentElement;
+      parent.classList.toggle("active");
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      toast.innerText = msg;
+      toast.classList.add("active");
+      setTimeout(() => {
+        toast.classList.remove("active");
+      }, 3500);
+    }
+  </script>
+</body>
+</html>
