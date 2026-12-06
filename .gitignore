@@ -39,3 +39,7 @@ database/*.json
 
 # Configuração local de acesso SSH da VPS
 .vps-deploy.json
+
+# Arquivos compactados locais
+*.rar
+*.zip

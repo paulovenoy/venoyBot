@@ -155,11 +155,21 @@ export const PROXY_PASSWORD = "";
 // Versão do WhatsApp Web
 export const WAWEB_VERSION = [2, 3000, 1056616254];
 
-// 🌙 Modo Noturno: das 00:00 às 07:00 somente VIPs usam o bot.
+// 🌙 Modo Noturno: das 00:00 às 09:00 somente VIPs usam o bot.
 // Ajuste as horas abaixo se quiser outro intervalo.
 export const NIGHT_MODE_ENABLED = true;
 export const NIGHT_MODE_START_HOUR = 0;
-export const NIGHT_MODE_END_HOUR = 7;
+export const NIGHT_MODE_END_HOUR = 9;
+
+// 🔥 Promoção Relâmpago (VIP Privado Vitalício de R$ 7,99 por R$ 4,99)
+export const FLASH_PROMO = {
+  enabled: true,
+  planId: 1,
+  originalAmount: 7.99,
+  promoAmount: 4.99,
+  startIso: "2026-12-06T12:00:00-03:00",
+  endIso: "2026-12-06T20:00:00-03:00",
+};
 
 // Chave da OpenAI para o comando de suporte
 export const OPENAI_API_KEY = "";

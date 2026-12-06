@@ -158,32 +158,19 @@ export function trackKnownChat({ remoteJid, userLid }) {
  * Mensagem padrão de comunicado solicitada pelo usuário.
  */
 export function getDefaultAnnouncementMessage() {
-  return `💙 *COMUNICADO OFICIAL — VENOY BOT* 💙
+  return `💙 *VENOY BOT — COMUNICADO OFICIAL*
 
-Olá a todos! Passando para dar um recado importante e transparente sobre o funcionamento do nosso bot:
+Para limitar a sobrecarga dos servidores e manter o bot rápido 24h, os planos VIP mantêm a estrutura com um valor simbólico:
 
-Devido ao enorme número de usuários diários e milhões de mensagens, os servidores do bot e a infraestrutura do WhatsApp atingiram a capacidade máxima.
+• *VIP Privado VITALÍCIO:* R$ 7,99 — uso liberado no PV (\`/s\`, \`/som\`, \`/voz\`)
+• *VIP Grupos:* R$ 17,99 — bot no seu próprio grupo com moderação completa
+• *Ativação via PIX:* envie */vip* no privado
 
-Para limitar a sobrecarga dos servidores, evitar bloqueios e manter o robô sempre online, ultra rápido e com resposta instantânea 24h, implementamos planos de manutenção com um valor simbólico apenas para cobrir os custos:
-
-🌟 *PLANOS VIP DISPONÍVEIS:*
-├─ ⚡ *VIP Privado (R$ 7,99):* Uso liberado direto no PV, figurinhas com som (*\/som*), conversão de figurinha para vídeo (*\/to-video*) e velocidade máxima.
-├─ 🏰 *VIP Grupos (R$ 17,99):* Adicione o bot no seu próprio grupo, com nome do pacote e autor personalizados e moderação completa.
-╰─ 💳 *Ativação instantânea via PIX:* digite *\/vip* no privado para assinar!
-
-━━━━━━━━━━━━━━━━━━━━━━━━
-🎁 *QUER UM PLANO VIP 100% GRÁTIS E VITALÍCIO?*
-Você não precisa gastar nenhum centavo se ajudar nossa comunidade a crescer!
-
-🔥 *Campanha de Indicação:*
-👉 Divulgue e convide *até 20 amigos* para entrar no nosso grupo oficial:
+🎁 *Quer VIP vitalício de graça?*
+Convide *até 20 amigos* para o grupo oficial e chame o suporte:
 🔗 ${OFFICIAL_GROUP_LINK}
 
-Basta nos chamar no suporte informando quem você convidou para ganhar *qualquer plano VIP vitalício de graça*! 👑
-
-👤 *Dúvidas e Suporte:* @paulovenoy
-🌐 *Site Oficial:* venoystudio.online
-💙 *Agradecemos a todos pela compreensão e pelo apoio constante!*`;
+👤 @paulovenoy · 🌐 venoystudio.online`;
 }
 
 export function isBroadcasting() {

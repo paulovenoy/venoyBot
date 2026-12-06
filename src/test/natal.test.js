@@ -9,8 +9,13 @@ import fs from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
 import { TEMP_DIR } from "../config.js";
-import { applyChristmasEffect } from "../services/natal.js";
+import { applyChristmasEffect, applyChristmasProfileFrame } from "../services/natal.js";
 import { buildChristmasAnnouncementMessage, newsMessage } from "../news.js";
+import {
+  buildFlashPromoMessage,
+  getEffectivePlan1Amount,
+  isFlashPromoActive,
+} from "../services/flash-promo.js";
 import { findCommandImport } from "../utils/index.js";
 import { getCommandCategory } from "../utils/command-categories.js";
 
@@ -27,6 +32,11 @@ async function runNatalTests() {
   assert.ok(natalMsgCmd && natalMsgCmd.command, "Comando /natal-mensagem deve existir");
   assert.strictEqual(natalMsgCmd.type, "member");
   assert.strictEqual(getCommandCategory("natal-mensagem"), "canvas");
+
+  const natalPerfilCmd = await findCommandImport("natal-perfil");
+  assert.ok(natalPerfilCmd && natalPerfilCmd.command, "Comando /natal-perfil deve existir");
+  assert.strictEqual(natalPerfilCmd.type, "member");
+  assert.strictEqual(getCommandCategory("natal-perfil"), "canvas");
 
   const atualizarCmd = await findCommandImport("atualizar");
   assert.ok(atualizarCmd && atualizarCmd.command, "Comando /atualizar deve existir");
@@ -82,6 +92,13 @@ async function runNatalTests() {
     outCustomMsg = resCustom.outputPath;
     assert.ok(fs.existsSync(outCustomMsg), "Arquivo com texto customizado deve existir");
 
+    const resPerfil = await applyChristmasProfileFrame(sampleInput, { label: "FELIZ NATAL" });
+    assert.ok(fs.existsSync(resPerfil.outputPath), "Arquivo do /natal-perfil deve existir");
+    const metaPerfil = await sharp(resPerfil.outputPath).metadata();
+    assert.strictEqual(metaPerfil.width, 1024);
+    assert.strictEqual(metaPerfil.height, 1024);
+    try { fs.unlinkSync(resPerfil.outputPath); } catch {}
+
     // Garante que /natal-mensagem gerou uma imagem diferente do /natal simples
     const bufHat = fs.readFileSync(outHatOnly);
     const bufMsg = fs.readFileSync(outWithMsg);
@@ -107,6 +124,21 @@ async function runNatalTests() {
     "Anúncio deve divulgar os comandos de Natal"
   );
   console.log("✅ 3. Textos de novidades e comunicado de Natal validados.");
+
+  // 4. Valida janela da promoção relâmpago (12:00 às 20:00)
+  const beforePromo = new Date("2026-12-06T11:59:00-03:00");
+  const insidePromo = new Date("2026-12-06T14:30:00-03:00");
+  const afterPromo = new Date("2026-12-06T20:00:00-03:00");
+  assert.strictEqual(isFlashPromoActive(beforePromo), false);
+  assert.strictEqual(isFlashPromoActive(insidePromo), true);
+  assert.strictEqual(isFlashPromoActive(afterPromo), false);
+  assert.strictEqual(getEffectivePlan1Amount(beforePromo), 7.99);
+  assert.strictEqual(getEffectivePlan1Amount(insidePromo), 4.99);
+  assert.strictEqual(getEffectivePlan1Amount(afterPromo), 7.99);
+
+  const promoText = buildFlashPromoMessage("/");
+  assert.ok(promoText.includes("VITALÍCIO") && promoText.includes("4,99"));
+  console.log("✅ 4. Promoção relâmpago (12h-20h, R$ 4,99 VITALÍCIO) validada.");
 
   console.log("🎉 TESTES DE NATAL CONCLUÍDOS COM SUCESSO!");
 }

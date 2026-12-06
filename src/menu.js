@@ -119,6 +119,7 @@ const CATEGORY_COMMANDS = {
   canvas: [
     ["natal", "Colocar gorro de Natal na foto"],
     ["natal-mensagem", "Gorro de Natal + mensagem de Feliz Natal"],
+    ["natal-perfil", "Moldura circular natalina para foto de perfil"],
     ["blur", "Efeito de desfoque"],
     ["contraste", "Realçar cores e sombras"],
     ["espelhar", "Espelhar imagem horizontalmente"],

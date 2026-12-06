@@ -17,6 +17,7 @@ import { getSafeGroupMetadata } from "./group-cache.js";
 import { getOnlyChatId } from "../utils/database.js";
 import { errorLog, infoLog, successLog } from "../utils/logger.js";
 import { sendInteractiveVenoyStore } from "../utils/interactive-menu.js";
+import { buildFlashPromoMessage, isFlashPromoActive } from "./flash-promo.js";
 
 const CONFIG_FILE = path.resolve(DATABASE_DIR, "auto-announcer.json");
 const EXTRA_GROUPS_FILE = path.resolve(DATABASE_DIR, "official-groups.json");
@@ -112,60 +113,31 @@ export function setAutoAnnouncerInterval(minutes) {
  * para criar figurinhas ilimitadas nos grupos oficiais com o nome VENOY.
  */
 export const ANNOUNCEMENT_MESSAGES = [
-  // 1. VenoyStore - destaque principal
-  `🛒 *VENOYSTORE - SUA LOJA DIGITAL OFICIAL!* 🛒
+  // 1. VenoyStore - clean e direto
+  `🛒 *VENOYSTORE — ENTREGA AUTOMÁTICA*
 
-Quer assinar seus apps favoritos com *entrega automática*, preço baixo e suporte de verdade?
+Assinaturas e serviços digitais com ativação imediata e suporte no WhatsApp:
+• Netflix, Spotify, YouTube Premium, CapCut Pro, Canva Pro e Disney+
+• ⭐ +1000 usuários satisfeitos
 
-⚡ *Entrega automática* na hora após confirmação
-⭐ *+1000 usuários satisfeitos*
-🔒 Compra segura e rápida
-💬 Suporte direto no WhatsApp
+🌐 https://venoystore.sharpify.online/
+💡 Use *${PREFIX}venoystore* · VIP Privado *VITALÍCIO* (R$ 7,99): *${PREFIX}vip 1*`,
 
-🎬 *Assinaturas e serviços em destaque:*
-• Netflix, Spotify, YouTube Premium
-• CapCut Pro, Canva Pro, Disney+
-• Recargas, jogos e muito mais
+  // 2. VIP Vitalício + VenoyStore
+  `💎 *VIP PRIVADO VITALÍCIO — R$ 7,99*
 
-🌐 Acesse agora: https://venoystore.sharpify.online/
-💡 No bot, use *${PREFIX}venoystore* para abrir a loja com botão.
+Pague uma única vez (R$ 7,99) e use no privado para sempre:
+• Figurinhas ilimitadas (\`${PREFIX}s\`) e com som (\`${PREFIX}som\`)
+• Comandos de Natal (\`${PREFIX}natal\`, \`${PREFIX}natal-perfil\`) e \`${PREFIX}to-video\`
 
-VenoyStore: praticidade, confiança e entrega automática para você.`,
-
-  // 2. VIP + VenoyStore
-  `👑 *VIP VENOY BOT + VENOYSTORE* 👑
-
-Se você quer o bot vitalício no privado, assine por apenas *R$ 7,99*!
-Contribua com o bot e tenha acesso vitalício no privado para criar figurinhas ilimitadas nos grupos oficiais com nome *VENOY*.
-
-💎 *VIP Vitalício:*
-✅ Pagamento único de *R$ 7,99* para sempre
-✅ Sem delay no privado
-✅ Figurinhas com som (*${PREFIX}som*)
-✅ Figurinha para vídeo (*${PREFIX}to-video*)
-
-🛒 *Precisa de streaming/assinaturas?*
-Conheça a *VenoyStore*: https://venoystore.sharpify.online/
-⚡ Entrega automática | ⭐ +1000 usuários satisfeitos
-
-💬 Digite *${PREFIX}vip 1* para ativar VIP
-💬 Digite *${PREFIX}venoystore* para ver a loja`,
+💬 Envie *${PREFIX}vip 1* para ativar via PIX
+🛒 Loja digital: https://venoystore.sharpify.online/`,
 
   // 3. Prova social + CTA loja
-  `🚀 *MAIS DE 1000 USUÁRIOS SATISFEITOS!* 🚀
+  `🚀 *VENOYSTORE — RÁPIDA E CONFIÁVEL*
 
-A *VenoyStore* já atende mais de *1000 usuários satisfeitos* com entrega automática e suporte rápido.
-
-🔥 *Por que comprar na VenoyStore?*
-⚡ Entrega automática imediata
-💰 Preços acessíveis
-🛡️ Atendimento confiável
-📦 Assinaturas, streaming, jogos e serviços digitais
-
-🌐 Loja oficial: https://venoystore.sharpify.online/
-📲 Abra pelo bot: *${PREFIX}venoystore*
-
-Garanta sua assinatura com quem entrega rápido e de verdade.`,
+⭐ +1000 clientes atendidos com entrega automática imediata.
+🌐 https://venoystore.sharpify.online/ · \`${PREFIX}venoystore\``,
 ];
 
 /**
@@ -261,7 +233,10 @@ export async function triggerAnnouncementNow(socket = activeSocket) {
 
   const cfg = readConfig();
   const index = (cfg.lastIndex || 0) % ANNOUNCEMENT_MESSAGES.length;
-  const messageText = ANNOUNCEMENT_MESSAGES[index];
+  const messageText =
+    isFlashPromoActive() && index === 0
+      ? buildFlashPromoMessage(PREFIX)
+      : ANNOUNCEMENT_MESSAGES[index];
 
   let sentCount = 0;
   for (const group of eligibleGroups) {

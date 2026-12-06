@@ -17,6 +17,7 @@ import {
 } from "./access-control.js";
 import { errorLog, infoLog, successLog } from "../utils/logger.js";
 import { onlyNumbers } from "../utils/index.js";
+import { getEffectivePlan1Amount } from "./flash-promo.js";
 
 export const ATENASPAY_API_KEY =
   "atenaspay_live_d505366d6a56f9e2d47d4ad5d34228b613609f70f0003c3c47f2091ccac20956";
@@ -215,10 +216,12 @@ export async function createPixCharge({
   userName = "Cliente Venoy",
 }) {
   const planInfo = (plan !== undefined && VIP_PLANS[plan]) ? VIP_PLANS[plan] : VIP_PLANS[1];
+  const defaultAmount =
+    planInfo.id === 1 ? getEffectivePlan1Amount() : planInfo.amount;
   const finalAmount =
     typeof customAmount === "number" && customAmount > 0
       ? Number(customAmount.toFixed(2))
-      : planInfo.amount;
+      : defaultAmount;
   const finalPlanName = customPlanName || planInfo.name;
   const cleanUser = onlyNumbers(userLid) || "anonimo";
   const externalId = `vip-${planInfo.id}-${cleanUser}-${Date.now()}`;

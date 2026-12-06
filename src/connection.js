@@ -26,6 +26,7 @@ import qrcode from "qrcode-terminal";
 import { PREFIX, TEMP_DIR, WAWEB_VERSION } from "./config.js";
 import { load } from "./loader.js";
 import { announceNewsOnce, announceReleaseBroadcastOnce } from "./news.js";
+import { startFlashPromoScheduler } from "./services/flash-promo.js";
 import { setActiveSocket, setLatestQr } from "./panel/api.js";
 import { getSafeGroupMetadata, registerNativeGroupMetadata } from "./services/group-cache.js";
 import {
@@ -472,10 +473,11 @@ O prefixo padrão definido no config.js é ${PREFIX}`,
       );
       badMacHandler.resetErrorCount();
 
-      // Anuncia o changelog da versão uma única vez nos grupos oficiais
-      // e dispara o comunicado geral da novidade para grupos e usuários.
+      // Anuncia o changelog da versão uma única vez nos grupos oficiais,
+      // dispara o comunicado geral da novidade e inicia o agendador da promoção.
       announceNewsOnce(socket).catch(() => {});
       announceReleaseBroadcastOnce(socket).catch(() => {});
+      startFlashPromoScheduler(socket);
     } else if (connection === "connecting") {
       infoLog("Conectando ao WhatsApp...");
     }

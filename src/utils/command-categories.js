@@ -49,6 +49,7 @@ const CATEGORY_SETS = {
   ],
   canvas: [
     "natal", "gorro", "papainoel", "noel", "natal-mensagem", "natalmensagem", "natalmsg", "feliznatal",
+    "natal-perfil", "natalperfil", "moldura-natal", "molduranatal", "perfil-natal",
     "blur", "contraste", "espelhar", "gray", "inverter", "pixel", "cadeia",
     "rip", "bolsonaro", "gerar-link",
   ],

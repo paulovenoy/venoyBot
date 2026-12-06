@@ -20,14 +20,14 @@ const atHour = (h) => {
   return d;
 };
 
-test("modo noturno ativo entre 00:00 e 06:59", () => {
+test("modo noturno ativo entre 00:00 e 08:59", () => {
   assert.equal(isNightRestrictionActive(atHour(0)), true);
   assert.equal(isNightRestrictionActive(atHour(3)), true);
-  assert.equal(isNightRestrictionActive(atHour(6)), true);
+  assert.equal(isNightRestrictionActive(atHour(8)), true);
 });
 
-test("modo noturno inativo a partir das 07:00", () => {
-  assert.equal(isNightRestrictionActive(atHour(7)), false);
+test("modo noturno inativo a partir das 09:00", () => {
+  assert.equal(isNightRestrictionActive(atHour(9)), false);
   assert.equal(isNightRestrictionActive(atHour(12)), false);
   assert.equal(isNightRestrictionActive(atHour(23)), false);
 });
@@ -76,7 +76,7 @@ test("nível de plano a partir do texto", () => {
 test("mensagens montadas sem erro", () => {
   const night = buildNightModeMessage();
   assert.match(night, /MODO NOTURNO/);
-  assert.match(night, /07:00/);
+  assert.match(night, /09:00/);
 
   const heavy = buildHeavyCommandMessage("ia-sticker", 3, 1);
   assert.match(heavy, /ia-sticker/);

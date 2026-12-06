@@ -6,11 +6,12 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { DATABASE_DIR, NIGHT_MODE_ENABLED, NIGHT_MODE_END_HOUR, NIGHT_MODE_START_HOUR, OWNER_LID } from "../config.js";
+import { DATABASE_DIR, NIGHT_MODE_ENABLED, NIGHT_MODE_END_HOUR, NIGHT_MODE_START_HOUR, OWNER_LID, PREFIX } from "../config.js";
 import { isBotOwner } from "../middlewares/index.js";
 import { formatCommand, onlyNumbers } from "../utils/index.js";
 import { errorLog, infoLog, successLog } from "../utils/logger.js";
 import { getAdminGroupsForUser } from "./group-admin-bridge.js";
+import { formatBrl, getEffectivePlan1Amount, isFlashPromoActive } from "./flash-promo.js";
 
 export const OFFICIAL_GROUP_INVITE_CODE = "L9dzJSUeNW51DaNGFoFC5I";
 export const OFFICIAL_GROUP_LINK = "https://chat.whatsapp.com/L9dzJSUeNW51DaNGFoFC5I";
@@ -595,7 +596,7 @@ O comando *\/${cmd}* consome bastante processamento e por isso é liberado apena
 }
 
 /**
- * 🌙 Modo Noturno (00:00 às 07:00): apenas VIPs usam o bot.
+ * 🌙 Modo Noturno (configurado em config.js): apenas VIPs usam o bot.
  */
 export function isNightRestrictionActive(now = new Date()) {
   if (!NIGHT_MODE_ENABLED) return false;
@@ -603,8 +604,12 @@ export function isNightRestrictionActive(now = new Date()) {
   if (NIGHT_MODE_START_HOUR <= NIGHT_MODE_END_HOUR) {
     return hour >= NIGHT_MODE_START_HOUR && hour < NIGHT_MODE_END_HOUR;
   }
-  // Intervalo que cruza a meia-noite (ex: 22:00 às 07:00)
   return hour >= NIGHT_MODE_START_HOUR || hour < NIGHT_MODE_END_HOUR;
+}
+
+function formatHourClock(hour) {
+  const h = ((Number(hour) % 24) + 24) % 24;
+  return `${String(h).padStart(2, "0")}:00`;
 }
 
 const NIGHT_ALLOWED_COMMANDS = new Set([
@@ -638,20 +643,25 @@ export function isNightAllowedCommand(cmdName, rawText = "") {
 }
 
 export function buildNightModeMessage() {
-  return `🌙 *MODO NOTURNO — 00:00 às 07:00* 🌙
+  const startStr = formatHourClock(NIGHT_MODE_START_HOUR);
+  const endStr = formatHourClock(NIGHT_MODE_END_HOUR);
+  const plan1Price = formatBrl(getEffectivePlan1Amount());
+  const promoTag = isFlashPromoActive() ? " _(Promoção!)_" : "";
 
-Neste horário o bot fica em modo econômico e os comandos são *exclusivos para VIPs*.
+  return `🌙 *MODO NOTURNO — ${startStr} às ${endStr}*
 
-👑 *Libere o acesso agora:*
-• *VIP Privado Vitalício:* R$ 7,99
+Neste horário o bot opera apenas para *membros VIP*.
+
+👑 *Ative seu acesso VITALÍCIO agora:*
+• *VIP Privado Vitalício:* R$ ${plan1Price}${promoTag}
 • *VIP Premium (downloads):* R$ 13,99
-• *VIP Executive (IA + tudo):* R$ 17,99
-• *VIP Supremo:* R$ 24,99
+• *VIP Bot no seu Grupo:* R$ 17,99
+• *VIP Supremo + Servidor:* R$ 24,99
 
 💳 Envie *\/vip* para gerar o PIX na hora
-🌐 Ou pague pelo site: https://venoystickers.netlify.app/
+🌐 Ou acesse: https://venoystickers.netlify.app/
 
-⏰ O uso livre volta às *07:00*.`;
+⏰ O uso gratuito volta às *${endStr}*.`;
 }
 
 // Evita repetir a mesma mensagem de bloqueio a cada mensagem no mesmo chat.
@@ -1409,45 +1419,37 @@ export async function sendPrivateVipOfferWithPix({
   }
 
   try {
+    const effectiveAmount = getEffectivePlan1Amount();
+    const effectiveLabel = formatBrl(effectiveAmount);
+    const promoNote = isFlashPromoActive()
+      ? `🔥 *PROMOÇÃO RELÂMPAGO:* de ~R$ 7,99~ por *R$ ${effectiveLabel} (VITALÍCIO!)*`
+      : `🔥 *Valor único:* *R$ ${effectiveLabel}* _(Acesso VITALÍCIO, sem mensalidade)_`;
+
     const { createPixCharge } = await import("./payment-atenaspay.js");
     const charge = await createPixCharge({
       plan: 1,
-      customAmount: 7.99,
+      customAmount: effectiveAmount,
       customPlanName: "VIP Privado Vitalício",
       userLid: userLid || remoteJid,
       remoteJid,
       userName: pushName || "Cliente WhatsApp",
     });
 
-    const captionText = `💎 *VENOY BOT — ACESSO VITALÍCIO DE FIGURINHAS* 💎
+    const captionText = `💎 *VENOY BOT — VIP PRIVADO VITALÍCIO*
 
-Olá, *${pushName || "amigo(a)"}*! 👋
+Olá, *${pushName || "amigo(a)"}*!
+${promoNote}
 
-O uso de comandos e criação de figurinhas no Privado (PV) é exclusivo para membros *VIP*.
-Para garantir que suas figurinhas sejam criadas *na hora, sem filas e com som nativo de até 30s*, você pode ativar seu acesso por uma taxa única promocional:
+✨ *Benefícios liberados para sempre no seu PV:*
+• Figurinhas ilimitadas (\`${PREFIX}s\`) e com som até 30s (\`${PREFIX}som\`)
+• Comandos de Natal (\`${PREFIX}natal\`, \`${PREFIX}natal-perfil\`)
+• Áudios (\`${PREFIX}voz\`), conversores (\`${PREFIX}to-video\`) e IA sem filas
 
-🔥 *POR APENAS: R$ 7,99 (PAGAMENTO ÚNICO VITALÍCIO!)*
-(Sem mensalidades! Pague apenas uma vez e use para sempre!)
+💳 *Como pagar:*
+1. Escaneie o QR Code acima ou copie o *Pix Copia e Cola* abaixo
+2. Ou pague no site: https://venoystickers.netlify.app/
 
-👑 *O QUE VOCÊ TEM DIREITO:*
-├─ ⚡ *Figurinhas Instantâneas:* Criação liberada direto aqui no PV!
-├─ 🔊 *Figurinhas com SOM NATIVO de até 30s (*\/som*)* 100% liberadas!
-├─ 🎬 *Conversor de Vídeo (*\/to-video*)* sem travamentos!
-├─ 🤖 *Inteligência Artificial e Comandos* liberados!
-├─ 🚀 *Fila Prioritária:* Servidor dedicado e processamento no ato!
-╰─ 💎 *ACESSO PARA SEMPRE:* Nunca mais se preocupe com bloqueios!
-
-━━━━━━━━━━━━━━━━━━━━━━━━
-💳 *DUAS FORMAS FÁCEIS DE PAGAR:*
-
-🌐 *1. Pelo Site Oficial (Cartão ou PIX):*
-👉 https://venoystickers.netlify.app/
-
-⚡ *2. Via PIX Instantâneo:*
-1. Escaneie o *QR Code* acima no app do seu banco, ou
-2. Copie o código *Pix Copia e Cola* enviado logo abaixo.
-
-⚡ *Liberação Automática:* Assim que o PIX de R$ 7,99 for aprovado, seu acesso aqui no PV é liberado imediatamente pelo sistema!`;
+⚡ *Liberação automática* assim que o PIX de *R$ ${effectiveLabel}* for confirmado.`;
 
     let imgSent = false;
     if (charge?.qrCodeBuffer && socket && typeof socket.sendMessage === "function") {
@@ -1618,49 +1620,26 @@ export async function sendOfficialGroupVipNotice(socket, forceGroupId = null) {
 }
 
 export function getVipPlansCatalog(pushName = "Amigo(a)") {
-  return `👑 *PLANOS VIP — VENOY BOT* 👑
+  const plan1Price = formatBrl(getEffectivePlan1Amount());
+  const promoTag = isFlashPromoActive()
+    ? `~R$ 7,99~ → *R$ ${plan1Price}* 🔥 _(PROMOÇÃO VITALÍCIA)_`
+    : `*R$ ${plan1Price}* _(VITALÍCIO)_`;
 
-Olá, *${pushName || "amigo(a)"}*! 👋
-O uso de comandos e criação de figurinhas no Privado (PV) é exclusivo para membros *VIP* e *Dono*.
+  return `👑 *PLANOS VIP — VENOY BOT*
 
-Para ativar seu acesso vitalício imediato, escolha uma das duas formas:
+Olá, *${pushName || "amigo(a)"}*! O uso no privado (PV) é exclusivo para membros VIP.
 
-🌐 *OPÇÃO 1 — COMPRAR PELO SITE OFICIAL:* (Cartão ou PIX)
-👉 https://venoystickers.netlify.app/
+1️⃣ *VIP Privado VITALÍCIO* — ${promoTag}
+• Figurinhas no PV (\`/s\`), com som (\`/som\`), \`/voz\` e comandos de Natal
 
-⚡ *OPÇÃO 2 — PAGAR VIA PIX GERADO PELO BOT:*
-Escolha seu plano e responda apenas o número (*1*, *2* ou *3*):
+2️⃣ *VIP Privado + Grupo Oficial* — *R$ 13,99*
+• Tudo do Privado + Grupo VIP + downloads (TikTok, Reels, YouTube)
 
-🌟 *1️⃣ VIP PRIVADO VITALÍCIO — R$ 7,99*
-├─ ⚡ Criação de figurinhas ilimitadas direto no seu PV!
-├─ 🔊 Figurinhas animadas e com som nativo de até 30s (*/som*)
-├─ 🎙️ Comando de voz / TTS (*/voz*)
-├─ 🚀 Servidor dedicado sem filas ou lentidão
-╰─ 💎 *Pagamento ÚNICO Vitalício (Sem mensalidade!)*
+3️⃣ *VIP Bot no seu Grupo* — *R$ 17,99*
+• Adicione o bot no *seu grupo* + \`/ia-sticker\` + moderação
 
-✨ *2️⃣ VIP PRIVADO + GRUPO OFICIAL + BENEFÍCIOS — R$ 13,99*
-├─ 👑 Todos os benefícios do VIP Privado Vitalício
-├─ 👑 Entrada exclusiva no Grupo VIP Oficial de Figurinhas
-├─ 📥 Downloads liberados: TikTok, Reels, Facebook, Pinterest, YouTube (*/yt-mp4*, */yt-mp3*, */play*, */play-video*)
-├─ 🎬 Conversores (*/to-video*, */to-mp3*)
-├─ 🏷️ Figurinhas com seu nome ou @ no pacote e autor (/set-pack)
-╰─ ⭐ Insígnia e Conquistas VIP no comando /perfil
-
-🏰 *3️⃣ VIP BOT NO SEU GRUPO — R$ 17,99*
-├─ 👑 Todos os benefícios do VIP Privado + Grupo Oficial
-├─ 🏰 *Adicione o bot no seu próprio Grupo de WhatsApp!*
-├─ 🎨 IA de figurinha liberada (*/ia-sticker*)
-├─ 🏷️ Figurinhas e /som liberados para todos os membros do seu grupo
-├─ 👋 Boas-vindas automáticas aos novos membros
-╰─ 🛡️ Moderação completa (anti-link, anti-spam, auto-sticker)
-
-━━━━━━━━━━━━━━━━━━━━━━━━
-💳 *COMO GERAR O PIX NA HORA:*
-👉 Envie *1* (ou */vip 1*) para o VIP Privado Vitalício (R$ 7,99)
-👉 Envie *2* (ou */vip 2*) para o VIP Privado + Grupo Oficial (R$ 13,99)
-👉 Envie *3* (ou */vip 3*) para o VIP Bot no seu Grupo (R$ 17,99)
-
-🌐 *Ou pague pelo site:* https://venoystickers.netlify.app/`;
+💳 *Ativar agora:* responda *1*, *2* ou *3* (ou envie */vip*)
+🌐 *Site oficial:* https://venoystickers.netlify.app/`;
 }
 
 /**

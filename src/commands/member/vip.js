@@ -9,6 +9,11 @@ import {
   createPixCharge,
   VIP_PLANS,
 } from "../../services/payment-atenaspay.js";
+import {
+  formatBrl,
+  getEffectivePlan1Amount,
+  isFlashPromoActive,
+} from "../../services/flash-promo.js";
 import { getPrefix } from "../../utils/database.js";
 import { sendInteractiveVipMenu } from "../../utils/interactive-menu.js";
 import { errorLog } from "../../utils/logger.js";
@@ -113,40 +118,33 @@ export default {
     // Se o usuário pediu o catálogo (ou clicou em Planos VIP no menu):
     if (selectedPlan === null) {
       await sendReact("💎");
+      const promoActive = isFlashPromoActive();
+      const plan1Price = formatBrl(getEffectivePlan1Amount());
+      const plan1Tag = promoActive
+        ? `~R$ 7,99~ → *R$ ${plan1Price}* 🔥 _(PROMOÇÃO VITALÍCIA até 20h!)_`
+        : `*R$ ${plan1Price}* _(pagamento único VITALÍCIO)_`;
 
-      const menuMessage = `💙 *VENOY BOT — CATÁLOGO DE PLANOS VIP* 💙
+      const menuMessage = `💙 *PLANOS VIP — VENOY BOT*
 
-Escolha o plano ideal abaixo tocando no botão ou enviando *${prefix}vip 1*, *2*, *3* ou *4*:
+Escolha abaixo tocando no botão ou enviando *${prefix}vip 1*, *2*, *3* ou *4*:
 
-🌟 *1️⃣ VIP PRIVADO VITALÍCIO — R$ 7,99*
-├─ ⚡ Figurinhas ilimitadas direto no seu PV (*/s*)
-├─ 🔊 Figurinhas animadas com som nativo até 30s (*/som*)
-├─ 🎙️ Comando de voz / TTS (*/voz*)
-╰─ 💎 *Pagamento ÚNICO Vitalício*
+1️⃣ *VIP Privado VITALÍCIO* — ${plan1Tag}
+• Figurinhas ilimitadas no PV (\`${prefix}s\`) e com som (\`${prefix}som\`)
+• Comandos de Natal, \`${prefix}voz\` e \`${prefix}to-video\`
+• Acesso *VITALÍCIO*, sem mensalidade
 
-✨ *2️⃣ VIP PRIVADO + GRUPO OFICIAL — R$ 13,99*
-├─ 👑 Todos os benefícios do VIP Privado
-├─ 👑 Acesso ao Grupo VIP Oficial
-├─ 🏷️ Pacote/autor personalizados no PV (*/set-pack*)
-├─ 📥 Downloads liberados (TikTok, Reels, YouTube)
-╰─ ⭐ Insígnia VIP no */perfil*
+2️⃣ *VIP Privado + Grupo Oficial* — *R$ 13,99*
+• Tudo do VIP Privado + Grupo VIP Oficial
+• Downloads (TikTok, Reels, YouTube) e \`${prefix}set-pack\`
 
-🏰 *3️⃣ VIP BOT NO SEU GRUPO — R$ 17,99*
-├─ 👑 Todos os benefícios dos planos anteriores
-├─ 🏰 *Adicione o bot em 1 Grupo próprio de WhatsApp!*
-├─ 🎨 IA de figurinhas (*/ia-sticker*) e */som* liberados no grupo
-╰─ 🛡️ Moderação completa (anti-link, antipalavrão, boas-vindas)
+3️⃣ *VIP Bot no seu Grupo* — *R$ 17,99*
+• Tudo dos anteriores + bot no *seu grupo*
+• IA de figurinha (\`${prefix}ia-sticker\`) e moderação completa
 
-🖥️ *4️⃣ VIP SUPREMO + SERVIDOR — R$ 24,99* _(MAIS COMPLETO)_
-├─ 👑 Todos os benefícios dos planos anteriores
-├─ 🖥️ *Direito a adicionar e conectar o bot no seu próprio SERVIDOR!*
-├─ 🏰 Adicione o bot em até *3 Grupos próprios*
-├─ 🚀 Prioridade máxima e suporte dedicado
-╰─ 💎 *Pagamento ÚNICO — sem mensalidade!*
+4️⃣ *VIP Supremo + Servidor* — *R$ 24,99*
+• Tudo dos anteriores + até *3 grupos* e seu próprio sub-bot
 
-━━━━━━━━━━━━━━━━━━━━━━━━
-🌐 *Ou pague pelo site oficial (PIX ou Cartão):*
-👉 https://venoystickers.netlify.app/`;
+🌐 *Site oficial (PIX ou Cartão):* https://venoystickers.netlify.app/`;
 
       const sentButtons = await sendInteractiveVipMenu(socket, remoteJid, prefix, menuMessage);
       if (!sentButtons) {

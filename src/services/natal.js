@@ -1,11 +1,13 @@
 /**
  * Serviço de edição natalina local (gratuito, offline, Windows + Linux).
  * - Detecta rostos na foto usando o algoritmo pico + cascade facefinder (JS puro)
- *   sobre pixels RGBA decodificados pelo Sharp.
- * - Posiciona o gorro de Natal proporcionalmente sobre cada cabeça detectada
- *   (com fallback elegante quando não há rosto humano na imagem).
+ *   sobre pixels de luminância 1-canal decodificados pelo Sharp.
+ * - Posiciona o gorro de Natal realista proporcionalmente sobre cada cabeça detectada
+ *   (com enfeite discreto no canto superior quando não há rosto humano na imagem).
  * - No modo com mensagem (/natal-mensagem), aplica acabamento festivo com
- *   flocos de neve, degradê inferior e texto "Feliz Natal!" (ou personalizado).
+ *   flocos de neve, degradê inferior, "Feliz Natal!" e assinatura @venoystudio.
+ * - No modo perfil (/natal-perfil), gera avatar quadrado 1024x1024 com enquadramento
+ *   inteligente, gorro (se houver rosto) e moldura circular natalina de alto padrão.
  *
  * @author Paulo Venoy / Venoy Studio
  */
@@ -25,7 +27,7 @@ let cachedClassifyRegion = null;
  */
 function unpackCascade(bytes) {
   const dview = new DataView(new ArrayBuffer(4));
-  let p = 8; // pula 8 bytes de cabeçalho
+  let p = 8;
 
   dview.setUint8(0, bytes[p + 0]);
   dview.setUint8(1, bytes[p + 1]);
@@ -114,7 +116,7 @@ function runCascade(image, classifyRegion, params) {
 
   while (scale <= maxsize) {
     const step = Math.max(1, (shiftfactor * scale) | 0);
-    const offset = ((scale / 2 + 1) | 0);
+    const offset = (scale / 2 + 1) | 0;
 
     for (let r = offset; r <= nrows - offset; r += step) {
       for (let c = offset; c <= ncols - offset; c += step) {
@@ -190,40 +192,52 @@ export async function detectFacesInBuffer(imageBuffer, width, height) {
   const classifyRegion = getFaceClassifier();
   if (!classifyRegion) return [];
 
-  const maxDetectDim = 440;
+  const maxDetectDim = 480;
   const detectScale = Math.min(1, maxDetectDim / Math.max(width, height));
   const dw = Math.max(32, Math.round(width * detectScale));
   const dh = Math.max(32, Math.round(height * detectScale));
 
+  // IMPORTANTE: removeAlpha() garante 1 único byte por pixel (sem alpha intercalado).
   const { data, info } = await sharp(imageBuffer)
+    .flatten({ background: "#000000" })
+    .removeAlpha()
     .resize(dw, dh, { fit: "fill" })
-    .grayscale()
+    .toColorspace("b-w")
     .raw()
     .toBuffer({ resolveWithObject: true });
+
+  let grayPixels = data;
+  if (info.channels > 1) {
+    grayPixels = new Uint8Array(info.width * info.height);
+    for (let i = 0; i < grayPixels.length; i++) {
+      grayPixels[i] = data[i * info.channels];
+    }
+  }
 
   const minSide = Math.min(info.width, info.height);
   const rawDets = runCascade(
     {
-      pixels: data,
+      pixels: grayPixels,
       nrows: info.height,
       ncols: info.width,
       ldim: info.width,
     },
     classifyRegion,
     {
-      shiftfactor: 0.1,
-      minsize: Math.max(24, Math.round(minSide * 0.1)),
-      maxsize: Math.round(minSide * 0.9),
-      scalefactor: 1.1,
+      shiftfactor: 0.08,
+      minsize: Math.max(26, Math.round(minSide * 0.11)),
+      maxsize: Math.round(minSide * 0.88),
+      scalefactor: 1.08,
     }
   );
 
-  const clustered = clusterDetections(rawDets, 0.2);
+  const clustered = clusterDetections(rawDets, 0.22);
 
-  // Threshold primário 5.0 (alta precisão); se vazio, tenta 3.5 para rostos mais suaves
-  let filtered = clustered.filter((d) => d[3] >= 5.0);
+  // Threshold alto (6.0) evita falsos positivos em roupas/fundos;
+  // se não achar nada, tenta 4.5 para rostos com menos contraste.
+  let filtered = clustered.filter((d) => d[3] >= 6.0);
   if (!filtered.length) {
-    filtered = clustered.filter((d) => d[3] >= 3.5);
+    filtered = clustered.filter((d) => d[3] >= 4.5);
   }
 
   const invScale = 1 / detectScale;
@@ -247,7 +261,7 @@ function escapeXml(str) {
     .replace(/'/g, "&apos;");
 }
 
-function wrapTextLines(text, maxCharsPerLine = 26, maxLines = 2) {
+function wrapTextLines(text, maxCharsPerLine = 24, maxLines = 2) {
   const words = String(text || "").trim().split(/\s+/).filter(Boolean);
   if (!words.length) return ["Feliz Natal!"];
 
@@ -280,8 +294,34 @@ function wrapTextLines(text, maxCharsPerLine = 26, maxLines = 2) {
 }
 
 /**
- * Gera o overlay SVG festivo com flocos de neve, degradê inferior e texto "Feliz Natal!"
- * (ou mensagem personalizada do usuário).
+ * Selo minimalista com ícone do Instagram + @venoystudio em SVG.
+ */
+function buildInstagramBadgeSvg(x, y, fontSize) {
+  const iconSize = Math.round(fontSize * 1.15);
+  const ix = x;
+  const iy = Math.round(y - iconSize * 0.85);
+  const strokeW = Math.max(1.4, iconSize * 0.11);
+
+  return `
+    <g opacity="0.9">
+      <rect x="${ix}" y="${iy}" width="${iconSize}" height="${iconSize}" rx="${Math.round(iconSize * 0.28)}"
+        fill="none" stroke="#FFE9A8" stroke-width="${strokeW}" />
+      <circle cx="${ix + iconSize / 2}" cy="${iy + iconSize / 2}" r="${(iconSize * 0.24).toFixed(1)}"
+        fill="none" stroke="#FFE9A8" stroke-width="${strokeW}" />
+      <circle cx="${(ix + iconSize * 0.74).toFixed(1)}" cy="${(iy + iconSize * 0.26).toFixed(1)}" r="${Math.max(1, iconSize * 0.065).toFixed(1)}"
+        fill="#FFE9A8" />
+      <text x="${ix + iconSize + Math.round(fontSize * 0.42)}" y="${y}"
+        font-family="Arial, 'DejaVu Sans', 'Liberation Sans', sans-serif"
+        font-weight="bold" letter-spacing="0.8"
+        font-size="${fontSize}"
+        fill="#FFF5D6">@venoystudio</text>
+    </g>
+  `;
+}
+
+/**
+ * Gera o overlay SVG festivo com flocos de neve, degradê inferior, texto "Feliz Natal!"
+ * (ou mensagem personalizada) e assinatura @venoystudio.
  */
 function buildChristmasMessageSvg(width, height, customText = "") {
   const cleanText = String(customText || "").trim();
@@ -293,16 +333,16 @@ function buildChristmasMessageSvg(width, height, customText = "") {
     28,
     Math.min(Math.round(width * (lines.length > 1 ? 0.068 : 0.088)), Math.round(height * 0.11))
   );
-  const subFontSize = Math.max(14, Math.round(baseFontSize * 0.34));
+  const subFontSize = Math.max(13, Math.round(baseFontSize * 0.32));
+  const brandFontSize = Math.max(12, Math.round(Math.min(width, height) * 0.024));
   const bannerHeight = Math.round(
-    Math.max(height * 0.27, baseFontSize * (lines.length === 2 ? 2.8 : 2.1) + 46)
+    Math.max(height * 0.29, baseFontSize * (lines.length === 2 ? 2.9 : 2.2) + 62)
   );
 
-  // Flocos decorativos deterministicos nos cantos superiores e rodapé
   const snowSeeds = [
-    [0.08, 0.08, 0.009, 0.55],
-    [0.17, 0.14, 0.006, 0.45],
-    [0.86, 0.09, 0.01, 0.6],
+    [0.08, 0.08, 0.008, 0.52],
+    [0.17, 0.14, 0.005, 0.42],
+    [0.86, 0.09, 0.009, 0.55],
     [0.92, 0.18, 0.006, 0.4],
     [0.06, 0.82, 0.007, 0.45],
     [0.93, 0.84, 0.008, 0.5],
@@ -324,8 +364,8 @@ function buildChristmasMessageSvg(width, height, customText = "") {
     .join("\n");
 
   const lineHeight = Math.round(baseFontSize * 1.14);
-  const bottomPad = Math.max(24, Math.round(height * 0.045));
-  const lastLineY = height - bottomPad - (hasCustom ? 4 : Math.round(subFontSize * 1.35));
+  const bottomPad = Math.max(28, Math.round(height * 0.052));
+  const lastLineY = height - bottomPad - Math.round(subFontSize * 2.1);
   const firstLineY = lastLineY - (lines.length - 1) * lineHeight;
 
   const textElements = lines
@@ -336,7 +376,7 @@ function buildChristmasMessageSvg(width, height, customText = "") {
           font-family="Georgia, 'DejaVu Serif', 'Liberation Serif', serif"
           font-weight="bold" font-style="italic"
           font-size="${baseFontSize}"
-          fill="#000000" fill-opacity="0.55" dx="0" dy="3">${escapeXml(line)}</text>
+          fill="#000000" fill-opacity="0.58" dx="0" dy="3">${escapeXml(line)}</text>
         <text x="${Math.round(width / 2)}" y="${y}" text-anchor="middle"
           font-family="Georgia, 'DejaVu Serif', 'Liberation Serif', serif"
           font-weight="bold" font-style="italic"
@@ -348,18 +388,23 @@ function buildChristmasMessageSvg(width, height, customText = "") {
     })
     .join("\n");
 
-  const subtitleY = hasCustom ? firstLineY - Math.round(baseFontSize * 0.92) : height - Math.round(bottomPad * 0.55);
+  const subtitleY = hasCustom
+    ? firstLineY - Math.round(baseFontSize * 0.92)
+    : lastLineY + Math.round(subFontSize * 1.5);
   const subtitleText = hasCustom ? "FELIZ NATAL" : "QUE A MAGIA DO NATAL ILUMINE SEU DIA";
 
   const frameInset = Math.max(6, Math.round(Math.min(width, height) * 0.015));
+  const badgeW = Math.round(brandFontSize * 9.2);
+  const badgeX = Math.round(width / 2 - badgeW / 2);
+  const badgeY = height - Math.max(14, Math.round(bottomPad * 0.42));
 
   return Buffer.from(`
     <svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
       <defs>
         <linearGradient id="bottomFade" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stop-color="#1A0406" stop-opacity="0"/>
-          <stop offset="55%" stop-color="#220508" stop-opacity="0.55"/>
-          <stop offset="100%" stop-color="#140204" stop-opacity="0.88"/>
+          <stop offset="52%" stop-color="#220508" stop-opacity="0.6"/>
+          <stop offset="100%" stop-color="#140204" stop-opacity="0.92"/>
         </linearGradient>
         <linearGradient id="goldText" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stop-color="#FFFDF5"/>
@@ -383,6 +428,122 @@ function buildChristmasMessageSvg(width, height, customText = "") {
         font-weight="bold" letter-spacing="2"
         font-size="${subFontSize}"
         fill="#FFE9A8" fill-opacity="0.92">${escapeXml(subtitleText)}</text>
+
+      ${buildInstagramBadgeSvg(badgeX, badgeY, brandFontSize)}
+    </svg>
+  `);
+}
+
+/**
+ * Gera moldura circular natalina de alto padrão para foto de perfil (1024x1024).
+ */
+function buildProfileFrameSvg(size = 1024, badgeText = "") {
+  const cx = size / 2;
+  const cy = size / 2;
+  const cleanLabel = String(badgeText || "").trim().slice(0, 28) || "FELIZ NATAL";
+
+  // Bolinhas/enfeites dourados e vermelhos ao redor do aro circular
+  const ornamentAngles = [
+    -155, -135, -115, -65, -45, -25,
+    25, 45, 135, 155,
+  ];
+  const ornamentsSvg = ornamentAngles
+    .map((deg, i) => {
+      const rad = (deg * Math.PI) / 180;
+      const rRing = size * 0.468;
+      const ox = (cx + Math.cos(rad) * rRing).toFixed(1);
+      const oy = (cy + Math.sin(rad) * rRing).toFixed(1);
+      const isGold = i % 2 === 0;
+      const radius = isGold ? 10 : 8;
+      return `
+        <circle cx="${ox}" cy="${oy}" r="${radius + 3}" fill="#0B2E1E" fill-opacity="0.65" />
+        <circle cx="${ox}" cy="${oy}" r="${radius}" fill="${isGold ? "url(#goldRing)" : "#D91E2A"}" />
+        <circle cx="${Number(ox) - 2.5}" cy="${Number(oy) - 2.5}" r="${(radius * 0.32).toFixed(1)}" fill="#FFFFFF" fill-opacity="0.7" />
+      `;
+    })
+    .join("\n");
+
+  // Estrelinhas brilhantes ao redor do aro
+  const stars = [
+    [-168, 0.44, 9],
+    [-90, 0.472, 13],
+    [-12, 0.44, 9],
+    [16, 0.445, 7],
+    [164, 0.445, 7],
+  ];
+  const starsSvg = stars
+    .map(([deg, distR, sr]) => {
+      const rad = (deg * Math.PI) / 180;
+      const sx = (cx + Math.cos(rad) * size * distR).toFixed(1);
+      const sy = (cy + Math.sin(rad) * size * distR).toFixed(1);
+      return `
+        <path d="M ${sx} ${Number(sy) - sr} L ${Number(sx) + sr * 0.28} ${Number(sy) - sr * 0.28} L ${Number(sx) + sr} ${sy} L ${Number(sx) + sr * 0.28} ${Number(sy) + sr * 0.28} L ${sx} ${Number(sy) + sr} L ${Number(sx) - sr * 0.28} ${Number(sy) + sr * 0.28} L ${Number(sx) - sr} ${sy} L ${Number(sx) - sr * 0.28} ${Number(sy) - sr * 0.28} Z"
+          fill="#FFF7D6" fill-opacity="0.92" />
+      `;
+    })
+    .join("\n");
+
+  const ribbonY = Math.round(size * 0.855);
+  const ribbonW = Math.round(size * 0.42);
+  const ribbonH = Math.round(size * 0.072);
+  const ribbonX = Math.round(cx - ribbonW / 2);
+
+  return Buffer.from(`
+    <svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+      <defs>
+        <radialGradient id="cornerVignette" cx="50%" cy="50%" r="55%">
+          <stop offset="76%" stop-color="#091C13" stop-opacity="0"/>
+          <stop offset="93%" stop-color="#0A2116" stop-opacity="0.65"/>
+          <stop offset="100%" stop-color="#06140D" stop-opacity="0.92"/>
+        </radialGradient>
+        <linearGradient id="goldRing" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#FFF5C8"/>
+          <stop offset="35%" stop-color="#F6C84C"/>
+          <stop offset="70%" stop-color="#C98A1B"/>
+          <stop offset="100%" stop-color="#FFE89C"/>
+        </linearGradient>
+        <linearGradient id="redRibbon" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#7A0912"/>
+          <stop offset="50%" stop-color="#C91423"/>
+          <stop offset="100%" stop-color="#7A0912"/>
+        </linearGradient>
+      </defs>
+
+      <!-- Vinheta nas bordas externas para destacar o avatar circular -->
+      <rect width="${size}" height="${size}" fill="url(#cornerVignette)" />
+
+      <!-- Anel verde pinheiro externo -->
+      <circle cx="${cx}" cy="${cy}" r="${Math.round(size * 0.478)}"
+        fill="none" stroke="#144D31" stroke-width="26" stroke-opacity="0.88" />
+
+      <!-- Anel vermelho natalino -->
+      <circle cx="${cx}" cy="${cy}" r="${Math.round(size * 0.456)}"
+        fill="none" stroke="#B7121F" stroke-width="14" stroke-opacity="0.95" />
+
+      <!-- Aros dourados metálicos -->
+      <circle cx="${cx}" cy="${cy}" r="${Math.round(size * 0.49)}"
+        fill="none" stroke="url(#goldRing)" stroke-width="6" />
+      <circle cx="${cx}" cy="${cy}" r="${Math.round(size * 0.445)}"
+        fill="none" stroke="url(#goldRing)" stroke-width="5" />
+
+      ${ornamentsSvg}
+      ${starsSvg}
+
+      <!-- Faixa festiva inferior dentro da área segura do círculo -->
+      <rect x="${ribbonX}" y="${ribbonY}" width="${ribbonW}" height="${ribbonH}" rx="${Math.round(ribbonH / 2)}"
+        fill="url(#redRibbon)" stroke="url(#goldRing)" stroke-width="3.5" />
+
+      <text x="${cx}" y="${ribbonY + Math.round(ribbonH * 0.68)}" text-anchor="middle"
+        font-family="Georgia, 'DejaVu Serif', 'Liberation Serif', serif"
+        font-weight="bold" letter-spacing="2"
+        font-size="${cleanLabel.length > 16 ? 24 : 30}"
+        fill="#FFF7DB">${escapeXml(cleanLabel)}</text>
+
+      <text x="${cx}" y="${Math.round(size * 0.955)}" text-anchor="middle"
+        font-family="Arial, 'DejaVu Sans', 'Liberation Sans', sans-serif"
+        font-weight="bold" letter-spacing="1"
+        font-size="18"
+        fill="#FFE8A8" fill-opacity="0.9">@venoystudio</text>
     </svg>
   `);
 }
@@ -391,26 +552,37 @@ function buildChristmasMessageSvg(width, height, customText = "") {
  * Recorta/prepara o gorro redimensionado para caber dentro dos limites (width x height)
  * sem estourar o sharp.composite quando o topo da cabeça está próximo da borda.
  */
-async function prepareHatComposite({ hatBuffer, hatSize, left, top, canvasWidth, canvasHeight }) {
-  const resizedHat = await sharp(hatBuffer)
-    .resize(hatSize, hatSize, { fit: "contain" })
-    .png()
-    .toBuffer();
+async function prepareHatComposite({
+  hatBuffer,
+  hatSize,
+  left,
+  top,
+  canvasWidth,
+  canvasHeight,
+  rotateDeg = 0,
+}) {
+  let hatPipe = sharp(hatBuffer).resize(hatSize, hatSize, { fit: "contain" });
+  if (rotateDeg !== 0) {
+    hatPipe = hatPipe.rotate(rotateDeg, { background: { r: 0, g: 0, b: 0, alpha: 0 } });
+  }
+  const { data: resizedHat, info } = await hatPipe.png().toBuffer({ resolveWithObject: true });
+  const rw = info.width;
+  const rh = info.height;
 
   const srcX = Math.max(0, -left);
   const srcY = Math.max(0, -top);
   const dstX = Math.max(0, left);
   const dstY = Math.max(0, top);
 
-  const visibleW = Math.min(hatSize - srcX, canvasWidth - dstX);
-  const visibleH = Math.min(hatSize - srcY, canvasHeight - dstY);
+  const visibleW = Math.min(rw - srcX, canvasWidth - dstX);
+  const visibleH = Math.min(rh - srcY, canvasHeight - dstY);
 
   if (visibleW <= 12 || visibleH <= 12) {
     return null;
   }
 
   let finalInput = resizedHat;
-  if (srcX > 0 || srcY > 0 || visibleW < hatSize || visibleH < hatSize) {
+  if (srcX > 0 || srcY > 0 || visibleW < rw || visibleH < rh) {
     finalInput = await sharp(resizedHat)
       .extract({
         left: srcX,
@@ -430,7 +602,65 @@ async function prepareHatComposite({ hatBuffer, hatSize, left, top, canvasWidth,
 }
 
 /**
- * Aplica o gorro de Natal (e opcionalmente a mensagem de Feliz Natal) em uma imagem.
+ * Monta os composites do gorro de Natal para rostos detectados (ou enfeite no canto se não houver rosto).
+ */
+async function buildHatComposites({ workingBuffer, width, height, hatBuffer }) {
+  const faces = await detectFacesInBuffer(workingBuffer, width, height);
+  const composites = [];
+
+  if (faces.length > 0) {
+    for (const face of faces) {
+      const hatSize = Math.max(
+        64,
+        Math.round(Math.min(face.size * 1.56, width * 0.9))
+      );
+      const hatLeft = Math.round(face.x - hatSize * 0.455);
+      const browTopY = face.y - face.size * 0.40;
+      const idealTop = Math.round(browTopY - hatSize * 0.80);
+      const hatTop = Math.max(Math.round(-hatSize * 0.56), idealTop);
+
+      const comp = await prepareHatComposite({
+        hatBuffer,
+        hatSize,
+        left: hatLeft,
+        top: hatTop,
+        canvasWidth: width,
+        canvasHeight: height,
+      });
+
+      if (comp) {
+        composites.push(comp);
+      }
+    }
+  }
+
+  // Fallback discreto e limpo quando não há rosto humano na imagem:
+  // coloca um gorro proporcional inclinado no canto superior direito sem tampar o centro.
+  if (composites.length === 0) {
+    const hatSize = Math.max(72, Math.min(280, Math.round(Math.min(width, height) * 0.28)));
+    const margin = Math.max(8, Math.round(Math.min(width, height) * 0.025));
+    const hatLeft = Math.max(0, width - hatSize - margin);
+    const hatTop = margin;
+
+    const comp = await prepareHatComposite({
+      hatBuffer,
+      hatSize,
+      left: hatLeft,
+      top: hatTop,
+      canvasWidth: width,
+      canvasHeight: height,
+      rotateDeg: 10,
+    });
+    if (comp) {
+      composites.push(comp);
+    }
+  }
+
+  return { composites, facesDetected: faces.length };
+}
+
+/**
+ * Aplica o gorro de Natal (e opcionalmente a mensagem de Feliz Natal + @venoystudio) em uma foto.
  *
  * @param {string} inputPath Caminho da imagem recebida
  * @param {object} [options]
@@ -450,7 +680,6 @@ export async function applyChristmasEffect(
     fs.mkdirSync(TEMP_DIR, { recursive: true });
   }
 
-  // Orienta pela tag EXIF e normaliza resolução para boa qualidade
   const baseSharp = sharp(inputPath).rotate();
   const rawMeta = await baseSharp.metadata();
   const origW = rawMeta.width || 800;
@@ -480,58 +709,14 @@ export async function applyChristmasEffect(
   const workMeta = await sharp(workingBuffer).metadata();
   const width = workMeta.width;
   const height = workMeta.height;
-
-  const faces = await detectFacesInBuffer(workingBuffer, width, height);
   const hatBuffer = fs.readFileSync(SANTA_HAT_PATH);
-  const composites = [];
 
-  if (faces.length > 0) {
-    for (const face of faces) {
-      // No santa-hat.png (1024x1024), a aba vai de x=0.13..0.81 (centro 0.46) e base em y=0.81
-      const hatSize = Math.max(
-        64,
-        Math.round(Math.min(face.size * 1.62, width * 0.92))
-      );
-      const hatLeft = Math.round(face.x - hatSize * 0.46);
-      // Posiciona a base da aba branca (y=0.81 do PNG) logo acima das sobrancelhas/testa,
-      // sem nunca empurrar o gorro para baixo sobre os olhos quando a cabeça está perto do topo.
-      const browTopY = face.y - face.size * 0.38;
-      const idealTop = Math.round(browTopY - hatSize * 0.81);
-      const hatTop = Math.max(Math.round(-hatSize * 0.58), idealTop);
-
-      const comp = await prepareHatComposite({
-        hatBuffer,
-        hatSize,
-        left: hatLeft,
-        top: hatTop,
-        canvasWidth: width,
-        canvasHeight: height,
-      });
-
-      if (comp) {
-        composites.push(comp);
-      }
-    }
-  }
-
-  // Fallback elegante caso nenhum rosto seja detectado (foto de pet, objeto, avatar estilizado, etc.)
-  if (composites.length === 0) {
-    const hatSize = Math.max(96, Math.round(Math.min(width, height) * 0.48));
-    const hatLeft = Math.round(width * 0.5 - hatSize * 0.46);
-    const hatTop = Math.round(height * 0.03);
-
-    const comp = await prepareHatComposite({
-      hatBuffer,
-      hatSize,
-      left: hatLeft,
-      top: hatTop,
-      canvasWidth: width,
-      canvasHeight: height,
-    });
-    if (comp) {
-      composites.push(comp);
-    }
-  }
+  const { composites, facesDetected } = await buildHatComposites({
+    workingBuffer,
+    width,
+    height,
+    hatBuffer,
+  });
 
   if (withMessage) {
     const svgOverlay = buildChristmasMessageSvg(width, height, messageText);
@@ -550,6 +735,82 @@ export async function applyChristmasEffect(
   await sharp(workingBuffer)
     .composite(composites)
     .jpeg({ quality: 92, mozjpeg: true })
+    .toFile(outputPath);
+
+  return {
+    outputPath,
+    facesDetected,
+  };
+}
+
+/**
+ * Gera uma foto de perfil quadrada (1024x1024) com moldura circular natalina,
+ * gorro de Natal (quando houver rosto detectado) e selo @venoystudio.
+ *
+ * @param {string} inputPath Caminho da imagem recebida
+ * @param {object} [options]
+ * @param {string} [options.label=""] Texto opcional na faixa da moldura
+ * @returns {Promise<{ outputPath: string, facesDetected: number }>}
+ */
+export async function applyChristmasProfileFrame(inputPath, { label = "" } = {}) {
+  if (!fs.existsSync(SANTA_HAT_PATH)) {
+    throw new Error("Asset santa-hat.png não encontrado em assets/images/natal/");
+  }
+
+  if (!fs.existsSync(TEMP_DIR)) {
+    fs.mkdirSync(TEMP_DIR, { recursive: true });
+  }
+
+  const size = 1024;
+  const origMeta = await sharp(inputPath).rotate().metadata();
+  const cropPos = (origMeta.height || 0) > (origMeta.width || 0) ? "top" : "centre";
+
+  const workingBuffer = await sharp(inputPath)
+    .rotate()
+    .resize(size, size, { fit: "cover", position: cropPos })
+    .png()
+    .toBuffer();
+
+  const hatBuffer = fs.readFileSync(SANTA_HAT_PATH);
+  const faces = await detectFacesInBuffer(workingBuffer, size, size);
+  const composites = [];
+
+  if (faces.length > 0) {
+    const face = faces[0];
+    const hatSize = Math.max(96, Math.round(Math.min(face.size * 1.44, size * 0.76)));
+    const hatLeft = Math.round(face.x - hatSize * 0.455);
+    const browTopY = face.y - face.size * 0.40;
+    const idealTop = Math.round(browTopY - hatSize * 0.80);
+    const hatTop = Math.max(-Math.round(hatSize * 0.60), idealTop);
+
+    const comp = await prepareHatComposite({
+      hatBuffer,
+      hatSize,
+      left: hatLeft,
+      top: hatTop,
+      canvasWidth: size,
+      canvasHeight: size,
+    });
+
+    if (comp) {
+      composites.push(comp);
+    }
+  }
+
+  composites.push({
+    input: buildProfileFrameSvg(size, label),
+    left: 0,
+    top: 0,
+  });
+
+  const outputPath = path.join(
+    TEMP_DIR,
+    `natal_perfil_${Date.now()}_${getRandomNumber(1000, 9999)}.jpg`
+  );
+
+  await sharp(workingBuffer)
+    .composite(composites)
+    .jpeg({ quality: 93, mozjpeg: true })
     .toFile(outputPath);
 
   return {

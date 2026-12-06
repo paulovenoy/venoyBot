@@ -19,15 +19,15 @@ import { isBroadcasting, runBroadcast } from "./services/broadcast.js";
 
 export const BOT_NEWS = {
   version: pkg.version,
-  date: "05/12/2026",
-  headline: "Especial de Natal: /natal e /natal-mensagem com detecção de rosto!",
+  date: "06/12/2026",
+  headline: "Especial de Natal 2.0: /natal, /natal-mensagem e /natal-perfil!",
   items: [
-    "🎅 `/natal` — coloca automaticamente um gorro de Natal na sua foto (detecta rostos!)",
-    "🎄 `/natal-mensagem` — coloca gorro de Natal + mensagem de *Feliz Natal!* na foto (ou texto personalizado)",
+    "🎅 `/natal` — coloca gorro de Natal realista na sua foto (detecção de rosto aprimorada)",
+    "🎄 `/natal-mensagem` — gorro + mensagem de *Feliz Natal!* + selo `@venoystudio`",
+    "🖼️ `/natal-perfil` — moldura circular natalina pronta para foto de perfil (WhatsApp/Instagram)",
     "🔄 `/atualizar` — atualiza o bot direto da VPS pelo WhatsApp (exclusivo do dono)",
     "🧭 *Menu por Botões:* toque direto nas categorias em `/menu`",
     "💎 *Planos VIP interativos (`/vip`):* escolha entre 4 planos",
-    "🔊 `/som` — figurinhas animadas com áudio nativo de até 30s",
   ],
 };
 
@@ -58,37 +58,29 @@ function writeJsonMarker(filePath, data) {
 export function newsMessage(prefix = "/") {
   const items = BOT_NEWS.items.map((item) => `• ${item.replace(/`\//g, `\`${prefix}`)}`).join("\n");
 
-  return `🆕 *NOVIDADES DO ${BOT_NAME}* — v${BOT_NEWS.version}
-📅 ${BOT_NEWS.date}
-
-✨ ${BOT_NEWS.headline}
+  return `🆕 *${BOT_NAME} v${BOT_NEWS.version}* · ${BOT_NEWS.date}
+_${BOT_NEWS.headline}_
 
 ${items}
 
-━━━━━━━━━━━━━━━━━━━━━━━━
-💡 Use \`${prefix}menu\` para ver o menu por categorias
-💬 Dúvidas? \`${prefix}suporte\` fala com a IA do bot`;
+💡 Use \`${prefix}menu\` para ver todas as categorias.`;
 }
 
 /**
  * Comunicado especial da atualização de Natal para envio em grupos e usuários.
  */
 export function buildChristmasAnnouncementMessage(prefix = PREFIX) {
-  return `🎄🎅 *NOVIDADE DE NATAL NO ${BOT_NAME.toUpperCase()}!* 🎅🎄
+  return `🎄 *NOVIDADES DE NATAL — ${BOT_NAME.toUpperCase()}*
 
-Chegaram dois comandos novos para deixar suas fotos no clima natalino em segundos:
+Três comandos novos prontos para usar agora:
 
-✨ *${prefix}natal*
-Mande uma foto com \`${prefix}natal\` na legenda (ou responda a uma foto) e o bot coloca um *gorro de Natal* automaticamente no rosto!
+• \`${prefix}natal\` — Gorro de Natal realista na sua foto
+• \`${prefix}natal-mensagem\` — Gorro + mensagem de *Feliz Natal!* + \`@venoystudio\`
+• \`${prefix}natal-perfil\` — Moldura circular natalina para foto de perfil
 
-🎁 *${prefix}natal-mensagem*
-Mande uma foto com \`${prefix}natal-mensagem\` para colocar o *gorro de Natal + mensagem de Feliz Natal!* na foto!
-💡 _Dica:_ Você também pode escrever sua própria frase, ex: \`${prefix}natal-mensagem Feliz Natal Família!\`
+💡 Envie uma foto com o comando na legenda (ou responda uma foto). No \`${prefix}natal-perfil\`, você pode mandar só o comando para usar sua própria foto do WhatsApp!
 
-━━━━━━━━━━━━━━━━━━━━━━━━
-🏰 *Grupo Oficial:* ${OFFICIAL_GROUP_LINK}
-📋 Veja todos os comandos com \`${prefix}menu\`
-💙 *Aproveite e mande sua foto agora mesmo!*`;
+🏰 *Grupo Oficial:* ${OFFICIAL_GROUP_LINK}`;
 }
 
 /**
