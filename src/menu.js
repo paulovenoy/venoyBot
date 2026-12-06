@@ -10,6 +10,7 @@ import { getPrefix } from "./utils/database.js";
 import { readMore } from "./utils/index.js";
 import { BOT_NEWS } from "./news.js";
 import { COMMAND_CATEGORIES, resolveMenuCategory } from "./utils/command-categories.js";
+import { formatBrl, getEffectivePlan1Amount } from "./services/flash-promo.js";
 
 const CATEGORY_COMMANDS = {
   figurinhas: [
@@ -281,34 +282,26 @@ ${blocks}
  */
 export function quickWelcomeMenu(groupJid, pushName = "Amigo(a)", isVip = false) {
   const prefix = getPrefix(groupJid);
+  const plan1Price = formatBrl(getEffectivePlan1Amount());
 
   if (isVip) {
-    return `👑 *BEM-VINDO(A) VIP, ${pushName || "Amigo(a)"}!* 👑\n\n` +
-      `Seu acesso VIP ao *${BOT_NAME}* está 100% ativo e liberado!\n\n` +
-      `🔥 *COMANDOS MAIS UTILIZADOS:*\n` +
-      `• \`${prefix}s\` — Criar figurinha de foto ou vídeo\n` +
-      `• \`${prefix}som\` — Figurinha animada com som nativo\n` +
-      `• \`${prefix}to-video\` — Converter figurinha em vídeo MP4\n` +
-      `• \`${prefix}venoy <texto>\` — Conversar com a IA\n` +
-      `• \`${prefix}menu\` — Ver todos os comandos!`;
+    return `👑 *Olá, ${pushName || "Amigo(a)"}!* Seu acesso VIP está ativo.\n\n` +
+      `🔥 *Atalhos principais:*\n` +
+      `• \`${prefix}s\` — Figurinha de foto ou vídeo\n` +
+      `• \`${prefix}som\` — Figurinha animada com som\n` +
+      `• \`${prefix}natal\` / \`${prefix}natal-perfil\` — Especial de Natal\n` +
+      `• \`${prefix}venoy <texto>\` — IA oficial\n` +
+      `• \`${prefix}menu\` — Menu completo`;
   }
 
-  return `💙 *OLÁ, ${pushName || "Amigo(a)"}!* 👋\n\n` +
-    `Sou o *${BOT_NAME}*, o bot oficial do Venoy Studio!\n\n` +
-    `🔥 *COMANDOS MAIS UTILIZADOS:*\n` +
-    `• \`${prefix}s\` — Criar figurinha de foto ou vídeo\n` +
-    `• \`${prefix}som\` — Figurinha animada com som nativo\n` +
-    `• \`${prefix}to-video\` — Converter figurinha em vídeo MP4\n` +
-    `• \`${prefix}venoy <texto>\` — Conversar com a IA\n` +
-    `• \`${prefix}clima <cidade>\` — Previsão do tempo\n` +
-    `• \`${prefix}menu\` — Menu completo de comandos\n\n` +
-    `📂 *MENU POR CATEGORIAS:*\n` +
-    `• \`${prefix}menu A\` Figurinhas · \`${prefix}menu B\` IA · \`${prefix}menu C\` Downloads\n` +
-    `• \`${prefix}menu D\` Economia · \`${prefix}menu E\` Jogos · \`${prefix}menu F\` Utilidades\n\n` +
-    `💎 *PLANOS VIP & ATIVAÇÃO PIX:*\n` +
-    `• VIP Privado Vitalício por apenas R$ 7,99\n` +
-    `• Quer plano grátis? Convide 20 amigos para o grupo oficial e ganhe VIP vitalício!\n` +
-    `👉 Envie \`${prefix}vip\` para ativar seu acesso vitalício sem filas! 🚀`;
+  return `💙 *Olá, ${pushName || "Amigo(a)"}!* Sou o *${BOT_NAME}*.\n\n` +
+    `🔥 *Comandos mais usados:*\n` +
+    `• \`${prefix}s\` — Figurinha de foto ou vídeo\n` +
+    `• \`${prefix}som\` — Figurinha com som até 30s\n` +
+    `• \`${prefix}natal\` / \`${prefix}natal-perfil\` — Gorro e moldura de Natal\n` +
+    `• \`${prefix}venoy <texto>\` — IA oficial\n` +
+    `• \`${prefix}menu\` — Todas as categorias\n\n` +
+    `💎 *VIP Privado VITALÍCIO:* R$ ${plan1Price} — envie \`${prefix}vip 1\` para ativar na hora.`;
 }
 
 export { resolveMenuCategory };

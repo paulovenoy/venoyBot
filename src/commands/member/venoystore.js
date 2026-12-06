@@ -18,14 +18,12 @@ export default {
     const storeUrl = "https://venoystore.sharpify.online/";
 
     const text =
-      `🛒 *VenoyStore - Loja Oficial*\n\n` +
-      `Encontre os melhores serviços digitais com rapidez e confiança:\n\n` +
-      `• 📺 Assinaturas e streaming\n` +
-      `• ⚡ Serviços digitais e ativações\n` +
-      `• 🤖 Soluções para bots e automação\n\n` +
-      `✅ *Entrega automática*\n` +
-      `🌟 *+1000 usuários satisfeitos*\n\n` +
-      `Acesse agora e garanta seu serviço com rapidez e segurança!`;
+      `🛒 *VENOYSTORE — LOJA DIGITAL OFICIAL*\n\n` +
+      `Assinaturas e serviços digitais com *entrega automática imediata*:\n\n` +
+      `• *Streaming & Apps:* Netflix, Spotify, YouTube Premium, Disney+, Canva Pro e CapCut Pro\n` +
+      `• *Recargas & Serviços:* entrega rápida com suporte direto no WhatsApp\n` +
+      `• ⭐ *+1000 clientes satisfeitos*\n\n` +
+      `Toque no botão abaixo para abrir a loja agora:`;
 
     const sent = await sendInteractiveVenoyStore(socket, remoteJid, {
       text,

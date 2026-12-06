@@ -1,6 +1,6 @@
 import { strictEqual } from "node:assert";
 import { describe, it } from "node:test";
-import { isInviteLink } from "../middlewares/index.js";
+import { isInviteLink, isSpamPromoLink } from "../middlewares/index.js";
 
 describe("isInviteLink Middleware", () => {
   const testCases = [
@@ -32,6 +32,45 @@ describe("isInviteLink Middleware", () => {
         isInviteLink(input),
         expected,
         `Para entrada "${input}", esperado ${expected}`
+      );
+    });
+  });
+
+  const spamCases = [
+    {
+      input:
+        "Convide amigos para entrar no TikTok usando seu código e ganhe recompensas! https://www.tiktok.com/d/1/ZS95m5F4WYgL4-K1Uq2/",
+      expected: true,
+      description: "Spam TikTok convide amigos / cofrinho",
+    },
+    {
+      input: "Quebre o cofrinho com amigos e ganhe recompensas! https://tiktok.com/t/ZT123abc/",
+      expected: true,
+      description: "Spam TikTok /t/ cofrinho",
+    },
+    {
+      input: "Ganhe dinheiro rápido clicando aqui https://exemplo-falso.com/pix",
+      expected: true,
+      description: "Link de ganhar dinheiro falso",
+    },
+    {
+      input: "Plataforma nova pagando no pix https://bet-falsa.com",
+      expected: true,
+      description: "Link de plataforma pagando / aposta",
+    },
+    {
+      input: "/tiktok https://www.tiktok.com/@usuario/video/7123456789012345678",
+      expected: false,
+      description: "Link normal de vídeo do TikTok não deve ser bloqueado",
+    },
+  ];
+
+  spamCases.forEach(({ input, expected, description }) => {
+    it(description, () => {
+      strictEqual(
+        isSpamPromoLink(input),
+        expected,
+        `Para spam "${input}", esperado ${expected}`
       );
     });
   });

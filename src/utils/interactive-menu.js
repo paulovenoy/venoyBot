@@ -6,6 +6,8 @@
  */
 import { generateWAMessageFromContent } from "baileys";
 import pkg from "../../package.json" with { type: "json" };
+import { OFFICIAL_GROUP_LINK, PREFIX } from "../config.js";
+import { formatBrl, getEffectivePlan1Amount, isFlashPromoActive } from "../services/flash-promo.js";
 
 const CATEGORIES = [
   { id: "figurinhas", label: "📸 Figurinhas", cmd: "menu figurinhas" },
@@ -166,11 +168,12 @@ export async function sendInteractiveCategory(socket, remoteJid, prefix = "/", t
  * Envia o catálogo de Planos VIP com botões interativos para escolha direta do plano.
  */
 export async function sendInteractiveVipMenu(socket, remoteJid, prefix = "/", catalogText = "") {
+  const plan1Price = formatBrl(getEffectivePlan1Amount());
   const buttons = [
     {
       name: "quick_reply",
       buttonParamsJson: JSON.stringify({
-        display_text: "1️⃣ VIP Privado — R$ 7,99",
+        display_text: `⚡ Comprar VIP 1 (Vitalício) — R$ ${plan1Price}`,
         id: `${prefix}vip 1`,
       }),
     },
@@ -209,6 +212,68 @@ export async function sendInteractiveVipMenu(socket, remoteJid, prefix = "/", ca
     subtitle: "Ativação automática via PIX",
     body: catalogText,
     footer: `Toque no plano desejado para gerar seu PIX • Prefixo: ${prefix}`,
+    buttons,
+  });
+}
+
+/**
+ * Envia boas-vindas do Privado (PV) para usuários não-VIP com botão direto
+ * para comprar o VIP 1 na hora via PIX.
+ */
+export async function sendInteractivePrivateOffer(socket, remoteJid, prefix = "/", pushName = "") {
+  const plan1Price = formatBrl(getEffectivePlan1Amount());
+  const promoLine = isFlashPromoActive()
+    ? `🔥 *Promoção Relâmpago:* de ~R$ 7,99~ por *R$ ${plan1Price}* (VITALÍCIO!)`
+    : `💎 *VIP Privado VITALÍCIO:* apenas *R$ ${plan1Price}* (pagamento único)`;
+
+  const body =
+    `Olá, *${pushName || "amigo(a)"}*! 👋\n\n` +
+    `O uso do *Venoy Bot* no privado é exclusivo para membros VIP — nos grupos oficiais o acesso continua *100% gratuito*.\n\n` +
+    `${promoLine}\n\n` +
+    `✨ *O que você libera no PV para sempre:*\n` +
+    `• Figurinhas ilimitadas (\`${prefix}s\`) e com som até 30s (\`${prefix}som\`)\n` +
+    `• Comandos de Natal (\`${prefix}natal\`, \`${prefix}natal-perfil\`)\n` +
+    `• Áudios (\`${prefix}voz\`), \`${prefix}to-video\` e IA sem filas\n\n` +
+    `👇 *Toque abaixo para gerar seu PIX na hora:*`;
+
+  const buttons = [
+    {
+      name: "quick_reply",
+      buttonParamsJson: JSON.stringify({
+        display_text: `⚡ Comprar VIP 1 (Vitalício) — R$ ${plan1Price}`,
+        id: `${prefix}vip 1`,
+      }),
+    },
+    {
+      name: "quick_reply",
+      buttonParamsJson: JSON.stringify({
+        display_text: "💎 Ver Todos os Planos",
+        id: `${prefix}vip`,
+      }),
+    },
+    {
+      name: "cta_url",
+      buttonParamsJson: JSON.stringify({
+        display_text: "🛒 VenoyStore (Loja)",
+        url: "https://venoystore.sharpify.online/",
+        merchant_url: "https://venoystore.sharpify.online/",
+      }),
+    },
+    {
+      name: "cta_url",
+      buttonParamsJson: JSON.stringify({
+        display_text: "🏰 Grupo Oficial Grátis",
+        url: OFFICIAL_GROUP_LINK,
+        merchant_url: OFFICIAL_GROUP_LINK,
+      }),
+    },
+  ];
+
+  return relayInteractiveButtons(socket, remoteJid, {
+    title: "💙 VENOY BOT — ACESSO VIP",
+    subtitle: "Liberação automática via PIX",
+    body,
+    footer: "Venoy Studio • Pagamento único vitalício",
     buttons,
   });
 }

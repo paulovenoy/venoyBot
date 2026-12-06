@@ -62,6 +62,70 @@ export function isInviteLink(text) {
   );
 }
 
+// 🚨 Links de spam / "convide amigos" / "ganhe dinheiro falso" / apostas
+const SPAM_PROMO_URL_PATTERNS = [
+  // TikTok convite / campanha de recompensas (ex: tiktok.com/d/..., tiktok.com/t/...)
+  // Mantém liberado links normais de vídeo (@user/video/...)
+  /(?:https?:\/\/)?(?:www\.|vm\.|vt\.)?tiktok\.com\/(?:d|t)\/[0-9A-Za-z_-]+/i,
+  // Kwai convite / código
+  /(?:https?:\/\/)?(?:s\.kwai\.app|k\.kwai\.com|kwai-video\.com)\/[0-9A-Za-z_-]+/i,
+  // Temu convite / código
+  /(?:https?:\/\/)?(?:www\.)?temu\.com\/[a-z]{1,3}\/[0-9A-Za-z_-]+/i,
+];
+
+const SPAM_PROMO_TEXT_PATTERNS = [
+  /quebre\s+o\s+cofrinho/i,
+  /convide\s+(?:seus\s+)?amigos\s+.*(?:ganhe|recompensa|c[oó]digo|dinheiro|b[oô]nus)/i,
+  /(?:convide|indique)\s+e\s+ganhe/i,
+  /(?:baixe|entre\s+no)\s+(?:o\s+)?(?:tiktok|kwai|temu)\s+.*(?:ganhe|recompensa|dinheiro|c[oó]digo)/i,
+  /usando\s+(?:o\s+)?(?:seu|meu)\s+c[oó]digo\s+e\s+ganhe/i,
+  /(?:ganhe|ganhar)\s+(?:dinheiro|recompensas?|pix|r\$\s*\d+)\s+(?:gr[aá]tis|f[aá]cil|r[aá]pido|agora|baixando|clicando)/i,
+  /(?:pix|dinheiro|saldo)\s+gr[aá]tis/i,
+  /resgate\s+(?:seu\s+)?(?:pr[eê]mio|b[oô]nus|saldo|dinheiro)/i,
+  /(?:plataforma|casa|slot)\s+(?:nova\s+)?pagando/i,
+  /(?:fortune\s+tiger|jogo\s+do\s+tigrinho|tigrinho\s+pagando)/i,
+  /renda\s+extra\s+(?:pelo\s+celular|garantida|imediata)/i,
+];
+
+/**
+ * Identifica links de spam, campanhas "convide amigos e ganhe",
+ * links falsos de ganhar dinheiro e divulgação abusiva de plataformas.
+ */
+export function isSpamPromoLink(text) {
+  if (!text || typeof text !== "string") {
+    return false;
+  }
+
+  const normalized = text
+    .normalize("NFKC")
+    .replace(/[\u200B-\u200D\uFEFF]/g, "");
+
+  const compact = normalized
+    .replace(/\s*\.\s*/g, ".")
+    .replace(/\s*\/\s*/g, "/")
+    .replace(/\s+/g, "");
+
+  if (
+    SPAM_PROMO_URL_PATTERNS.some(
+      (pattern) => pattern.test(normalized) || pattern.test(compact)
+    )
+  ) {
+    return true;
+  }
+
+  const hasAnyUrl =
+    isLink(normalized) || /https?:\/\/|www\.|\.com\b|\.app\b|\.bet\b/i.test(compact);
+  if (!hasAnyUrl) {
+    return false;
+  }
+
+  return SPAM_PROMO_TEXT_PATTERNS.some((pattern) => pattern.test(normalized));
+}
+
+export function isBlockedGroupLink(text) {
+  return isInviteLink(text) || isSpamPromoLink(text);
+}
+
 export function isLink(text) {
   const cleanText = text.trim();
 

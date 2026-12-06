@@ -14,8 +14,10 @@ import {
   checkPermission,
   hasTypeAndCommand,
   isAdmin,
+  isBlockedGroupLink,
   isBotOwner,
   isInviteLink,
+  isSpamPromoLink,
   verifyPrefix,
 } from "../middlewares/index.js";
 import {
@@ -46,6 +48,7 @@ import { askVenoyAI } from "../services/venoy-ai.js";
 import { processGroupChatter } from "../services/group-chatter.js";
 import { getActiveTargetGroupForUser } from "../services/group-admin-bridge.js";
 import { menuMessage, quickWelcomeMenu } from "../menu.js";
+import { sendInteractivePrivateOffer } from "./interactive-menu.js";
 import { badMacHandler } from "./badMacHandler.js";
 import {
   containsBadWordForGroup,
@@ -238,17 +241,20 @@ export async function dynamicCommand(paramsHandler, startProcess) {
 
   const activeGroup = isActiveGroup(remoteJid);
 
-  // 🛡️ Anti-link: remove APENAS quem envia link de convite (grupo/canal WhatsApp,
-  // Discord, Telegram). Links comuns (sites) NÃO disparam mais a punição.
+  // 🛡️ Anti-link e Anti-Spam/Golpes:
+  // - Links de convite (grupo/canal WhatsApp, Discord, Telegram) quando anti-link está ativo
+  // - Links de spam/"convide amigos"/"ganhe dinheiro falso" (ex: tiktok.com/d/..., cofrinho, tigrinho) em qualquer grupo ativo
+  const matchedInvite = isActiveAntiLinkGroup(remoteJid) && isInviteLink(fullMessage);
+  const matchedSpamPromo = isSpamPromoLink(fullMessage);
+
   if (
     isGroupChat &&
     activeGroup &&
-    isActiveAntiLinkGroup(remoteJid) &&
     !fromMe &&
     !isOwner &&
     userLid &&
     userLid !== BOT_LID &&
-    isInviteLink(fullMessage)
+    (matchedInvite || matchedSpamPromo)
   ) {
     if (!(await isAdmin({ remoteJid, userLid, socket }))) {
       // Apaga a mensagem primeiro (ainda dá tempo) e só então remove o membro.
@@ -262,18 +268,22 @@ export async function dynamicCommand(paramsHandler, startProcess) {
           },
         });
       } catch (error) {
-        warningLog(`Falha ao apagar mensagem de convite: ${error.message}`);
+        warningLog(`Falha ao apagar mensagem bloqueada: ${error.message}`);
       }
+
+      const reasonMsg = matchedSpamPromo
+        ? "🚫 *Spam / Link promocional bloqueado!* Divulgação de links de convite, recompensas falsas ou apostas é proibida neste grupo."
+        : "🚫 *Anti-link ativado!* Você foi removido por enviar um link de convite (grupo/canal/Discord).";
 
       try {
         await socket.groupParticipantsUpdate(remoteJid, [userLid], "remove");
-        await sendReply(
-          "🚫 *Anti-link ativado!* Você foi removido por enviar um link de convite (grupo/canal/Discord)."
-        );
+        await sendReply(reasonMsg);
       } catch (error) {
-        warningLog(`Falha ao remover membro por anti-link: ${error.message}`);
+        warningLog(`Falha ao remover membro por link/spam: ${error.message}`);
         await sendReply(
-          "🚫 *Anti-link ativado!* Link de convite detectado, mas não consegui remover o membro (verifique se sou administrador)."
+          matchedSpamPromo
+            ? "🚫 *Spam / Link promocional apagado!* (Preciso ser administrador para remover o membro)."
+            : "🚫 *Anti-link ativado!* Link de convite detectado, mas não consegui remover o membro (verifique se sou administrador)."
         );
       }
 
@@ -433,10 +443,18 @@ export async function dynamicCommand(paramsHandler, startProcess) {
     access.allowed = true;
   }
 
-  // Se o acesso não estiver liberado (ex: não-VIP no PV tentando comando), exibe a apresentação dos planos VIP
+  // Se o acesso não estiver liberado (ex: não-VIP no PV tentando comando), exibe botão direto pro VIP 1 + planos
   if (!access.allowed) {
     if (!isGroupChat) {
-      await sendReply(getVipPlansCatalog(paramsHandler.pushName));
+      const sentOffer = await sendInteractivePrivateOffer(
+        socket,
+        remoteJid,
+        prefix || "/",
+        paramsHandler.pushName
+      );
+      if (!sentOffer) {
+        await sendReply(getVipPlansCatalog(paramsHandler.pushName));
+      }
     }
     return;
   }
