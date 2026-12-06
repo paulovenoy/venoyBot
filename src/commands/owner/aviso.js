@@ -12,6 +12,7 @@ import {
   isBroadcasting,
   runBroadcast,
 } from "../../services/broadcast.js";
+import { buildChristmasAnnouncementMessage } from "../../news.js";
 import { errorLog, infoLog } from "../../utils/logger.js";
 
 export default {
@@ -50,9 +51,12 @@ export default {
     }
 
     // 2. Teste do comunicado (envia apenas no chat atual)
-    if (subCommand === "teste") {
+    if (subCommand === "teste" || subCommand === "teste-natal") {
       await sendReact("🧪");
-      const previewMessage = getDefaultAnnouncementMessage();
+      const previewMessage =
+        subCommand === "teste-natal"
+          ? buildChristmasAnnouncementMessage(PREFIX)
+          : getDefaultAnnouncementMessage();
       await sendReply(
         `📢 *PRÉVIA DO COMUNICADO OFICIAL (MODO TESTE)*\n\n` +
           `Abaixo está exatamente a mensagem que será enviada aos destinatários:\n` +
@@ -107,6 +111,9 @@ Dispara o aviso para grupos e usuários no privado.
 👉 *${PREFIX}aviso cancelar*
 Interrompe a transmissão caso precise parar.
 
+👉 *${PREFIX}aviso natal*
+Dispara o anúncio dos comandos de Natal (/natal e /natal-mensagem) para todos os grupos e usuários.
+
 💡 *Mensagem Personalizada:*
 Se quiser enviar um texto diferente, basta digitar:
 *${PREFIX}aviso grupos Seu texto aqui...*`;
@@ -115,8 +122,8 @@ Se quiser enviar um texto diferente, basta digitar:
       return;
     }
 
-    // 4. Iniciar Transmissão (grupos, pv ou todos)
-    if (["grupos", "grupo", "pv", "privado", "todos", "all"].includes(subCommand)) {
+    // 4. Iniciar Transmissão (grupos, pv, todos ou natal)
+    if (["grupos", "grupo", "pv", "privado", "todos", "all", "natal"].includes(subCommand)) {
       if (isBroadcasting()) {
         await sendErrorReply(
           "Já existe uma transmissão em andamento! Use */aviso cancelar* se quiser interromper."
@@ -131,8 +138,11 @@ Se quiser enviar um texto diferente, basta digitar:
         targetType = "pv";
       }
 
-      // Mensagem customizada se houver argumentos após o tipo
-      const customText = args.slice(1).join(" ").trim();
+      // Mensagem customizada se houver argumentos após o tipo (ou mensagem pronta de Natal)
+      const customText =
+        subCommand === "natal"
+          ? buildChristmasAnnouncementMessage(PREFIX)
+          : args.slice(1).join(" ").trim();
 
       await sendWaitReact();
       await sendReply(

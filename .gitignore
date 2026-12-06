@@ -35,3 +35,7 @@ coverage/
 # Banco de dados local (runtime)
 database/*.json
 !database/.gitkeep
+
+
+# Configuração local de acesso SSH da VPS
+.vps-deploy.json

@@ -48,6 +48,7 @@ const CATEGORY_SETS = {
     "novidades", "news", "menu", "venoystore", "loja-venoy", "vsstore",
   ],
   canvas: [
+    "natal", "gorro", "papainoel", "noel", "natal-mensagem", "natalmensagem", "natalmsg", "feliznatal",
     "blur", "contraste", "espelhar", "gray", "inverter", "pixel", "cadeia",
     "rip", "bolsonaro", "gerar-link",
   ],
@@ -61,7 +62,7 @@ const CATEGORY_SETS = {
     "delete-auto-responder", "list-auto-responder",
   ],
   owner: [
-    "reiniciar", "painel-web", "add-vip", "add-vip-group", "list-vip",
+    "atualizar", "deploy", "gitpull", "reiniciar", "painel-web", "add-vip", "add-vip-group", "list-vip",
     "list-vip-groups", "pix-grupo-vip", "limpar-cache", "trocar-numero", "exec",
     "on", "off", "set-prefix", "set-spider-api-token", "set-menu-image",
     "set-official-group", "privar-chat", "auto-anuncio", "aviso", "aviso-vip",

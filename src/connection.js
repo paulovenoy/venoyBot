@@ -25,12 +25,11 @@ import pino from "pino";
 import qrcode from "qrcode-terminal";
 import { PREFIX, TEMP_DIR, WAWEB_VERSION } from "./config.js";
 import { load } from "./loader.js";
-import { announceNewsOnce } from "./news.js";
+import { announceNewsOnce, announceReleaseBroadcastOnce } from "./news.js";
 import { setActiveSocket, setLatestQr } from "./panel/api.js";
 import { getSafeGroupMetadata, registerNativeGroupMetadata } from "./services/group-cache.js";
 import {
   getUptimeStats,
-  startUptimeTerminalMonitor,
 } from "./services/uptime-monitor.js";
 import { badMacHandler } from "./utils/badMacHandler.js";
 import {
@@ -472,10 +471,11 @@ Verifique o prefixo, digitando a palavra "prefixo" no WhatsApp.
 O prefixo padrão definido no config.js é ${PREFIX}`,
       );
       badMacHandler.resetErrorCount();
-      startUptimeTerminalMonitor(60_000);
 
-      // Anuncia o changelog da versão uma única vez nos grupos oficiais.
+      // Anuncia o changelog da versão uma única vez nos grupos oficiais
+      // e dispara o comunicado geral da novidade para grupos e usuários.
       announceNewsOnce(socket).catch(() => {});
+      announceReleaseBroadcastOnce(socket).catch(() => {});
     } else if (connection === "connecting") {
       infoLog("Conectando ao WhatsApp...");
     }

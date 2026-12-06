@@ -117,6 +117,8 @@ const CATEGORY_COMMANDS = {
     ["meu-bot", "Status do seu sub-bot"],
   ],
   canvas: [
+    ["natal", "Colocar gorro de Natal na foto"],
+    ["natal-mensagem", "Gorro de Natal + mensagem de Feliz Natal"],
     ["blur", "Efeito de desfoque"],
     ["contraste", "Realçar cores e sombras"],
     ["espelhar", "Espelhar imagem horizontalmente"],
@@ -155,6 +157,7 @@ const CATEGORY_COMMANDS = {
     ["painel", "Painel administrativo no PV"],
   ],
   owner: [
+    ["atualizar", "Baixar atualizações do GitHub e reiniciar VPS"],
     ["reiniciar", "Reiniciar o bot e reconectar"],
     ["painel-web", "Link do Painel Web"],
     ["aviso", "Publicar aviso nos grupos"],

@@ -1,0 +1,8 @@
+{
+  "host": "SEU_IP_DA_VPS",
+  "user": "root",
+  "port": 22,
+  "dir": "~/venoyBot",
+  "branch": "main",
+  "os": "linux"
+}

@@ -13,6 +13,7 @@ import { runPrivateVipTests } from "./test/private-vip.test.js";
 import { runMediaBatchTests } from "./test/media-batch.test.js";
 import { runRestartAndResilienceTests } from "./test/restart-and-resilience.test.js";
 import { runSoundStickerTests } from "./test/sound-sticker.test.js";
+import { runNatalTests } from "./test/natal.test.js";
 
 (async () => {
   try {
@@ -25,6 +26,7 @@ import { runSoundStickerTests } from "./test/sound-sticker.test.js";
     await runMediaBatchTests();
     await runRestartAndResilienceTests();
     await runSoundStickerTests();
+    await runNatalTests();
     await runPanelTests();
     console.log("\n🚀 TODOS OS TESTES DO BOT FORAM EXECUTADOS COM 100% DE SUCESSO!");
     process.exit(0);
