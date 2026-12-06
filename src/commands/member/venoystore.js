@@ -4,34 +4,30 @@
  * @author Paulo Venoy / Venoy Studio
  */
 import { PREFIX } from "../../config.js";
-import { sendInteractiveVenoyStore } from "../../utils/interactive-menu.js";
 
 export default {
   name: "venoystore",
-  description: "Mostra a loja oficial VenoyStore com serviços, assinaturas e streaming.",
-  commands: ["venoystore", "venoy-store", "loja-venoy", "store"],
+  description: "Mostra a loja oficial VenoyStore e os serviços web da Venoy Studio.",
+  commands: ["venoystore", "venoy-store", "loja-venoy", "store", "venoystudio"],
   usage: `${PREFIX}venoystore`,
   /**
    * @param {CommandHandleProps} props
    */
-  handle: async ({ socket, remoteJid, sendReply }) => {
+  handle: async ({ sendReply }) => {
     const storeUrl = "https://venoystore.sharpify.online/";
+    const studioUrl = "https://venoystudio.online/";
 
     const text =
-      `🛒 *VENOYSTORE — LOJA DIGITAL OFICIAL*\n\n` +
-      `Assinaturas e serviços digitais com *entrega automática imediata*:\n\n` +
-      `• *Streaming & Apps:* Netflix, Spotify, YouTube Premium, Disney+, Canva Pro e CapCut Pro\n` +
-      `• *Recargas & Serviços:* entrega rápida com suporte direto no WhatsApp\n` +
-      `• ⭐ *+1000 clientes satisfeitos*\n\n` +
-      `Toque no botão abaixo para abrir a loja agora:`;
+      `🛒 *VENOYSTORE — LOJA DIGITAL AUTOMÁTICA*\n\n` +
+      `Assinaturas, contas e ferramentas digitais com *entrega automática imediata* e suporte no WhatsApp:\n` +
+      `• *Streaming & Música:* Netflix, Spotify, YouTube Premium e Disney+\n` +
+      `• *Edição & Design:* Canva Pro, CapCut Pro e serviços digitais\n` +
+      `• ⭐ *+1.000 clientes satisfeitos* · Pagamento rápido via PIX\n` +
+      `🔗 *Acessar loja:* ${storeUrl}\n\n` +
+      `🎨 *VENOY STUDIO — SITES, DESIGN & SERVIÇOS WEB*\n` +
+      `Criação de sites profissionais, landing pages de alta conversão, design, identidade visual, sistemas web e automações sob medida:\n` +
+      `🌐 *Conhecer serviços:* ${studioUrl}`;
 
-    const sent = await sendInteractiveVenoyStore(socket, remoteJid, {
-      text,
-      storeUrl,
-      prefix: PREFIX,
-    });
-    if (sent) return;
-
-    await sendReply(`${text}\n\n🔗 ${storeUrl}`);
+    await sendReply(text);
   },
 };

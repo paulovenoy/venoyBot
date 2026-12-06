@@ -16,7 +16,6 @@ import {
 import { getSafeGroupMetadata } from "./group-cache.js";
 import { getOnlyChatId } from "../utils/database.js";
 import { errorLog, infoLog, successLog } from "../utils/logger.js";
-import { sendInteractiveVenoyStore } from "../utils/interactive-menu.js";
 import { buildFlashPromoMessage, isFlashPromoActive } from "./flash-promo.js";
 
 const CONFIG_FILE = path.resolve(DATABASE_DIR, "auto-announcer.json");
@@ -113,31 +112,43 @@ export function setAutoAnnouncerInterval(minutes) {
  * para criar figurinhas ilimitadas nos grupos oficiais com o nome VENOY.
  */
 export const ANNOUNCEMENT_MESSAGES = [
-  // 1. VenoyStore - clean e direto
-  `🛒 *VENOYSTORE — ENTREGA AUTOMÁTICA*
+  // 1. VenoyStore (completa) + Venoy Studio + VIP Vitalício
+  `🛒 *VENOYSTORE — LOJA DIGITAL AUTOMÁTICA*
 
-Assinaturas e serviços digitais com ativação imediata e suporte no WhatsApp:
-• Netflix, Spotify, YouTube Premium, CapCut Pro, Canva Pro e Disney+
-• ⭐ +1000 usuários satisfeitos
+Assinaturas, streaming e ferramentas premium com *ativação imediata* e suporte no WhatsApp:
+• *Streaming & Música:* Netflix, Spotify, YouTube Premium e Disney+
+• *Criação & Edição:* Canva Pro, CapCut Pro e serviços digitais
+• ⭐ *+1.000 clientes satisfeitos* · Entrega automática via PIX
 
-🌐 https://venoystore.sharpify.online/
+🎨 *VENOY STUDIO — SITES, DESIGN & WEB*
+Precisa de um site profissional, landing page, identidade visual, design ou automação sob medida?
+🌐 https://venoystudio.online/
+
+🛍️ *Acesse a loja:* https://venoystore.sharpify.online/
 💡 Use *${PREFIX}venoystore* · VIP Privado *VITALÍCIO* (R$ 7,99): *${PREFIX}vip 1*`,
 
-  // 2. VIP Vitalício + VenoyStore
+  // 2. VIP Vitalício + VenoyStore & Venoy Studio
   `💎 *VIP PRIVADO VITALÍCIO — R$ 7,99*
 
-Pague uma única vez (R$ 7,99) e use no privado para sempre:
-• Figurinhas ilimitadas (\`${PREFIX}s\`) e com som (\`${PREFIX}som\`)
-• Comandos de Natal (\`${PREFIX}natal\`, \`${PREFIX}natal-perfil\`) e \`${PREFIX}to-video\`
+Pague uma única vez (*R$ 7,99*) e libere o bot no privado para sempre:
+• Figurinhas ilimitadas (\`${PREFIX}s\`) e animadas com som (\`${PREFIX}som\`)
+• Comandos de Natal (\`${PREFIX}natal\`, \`${PREFIX}natal-perfil\`), IA e \`${PREFIX}to-video\`
+• Sem filas e sem limite diário
 
-💬 Envie *${PREFIX}vip 1* para ativar via PIX
-🛒 Loja digital: https://venoystore.sharpify.online/`,
+🛒 *VenoyStore (Assinaturas e Streaming):* https://venoystore.sharpify.online/
+🎨 *Venoy Studio (Sites, Design & Serviços Web):* https://venoystudio.online/
+💬 Envie *${PREFIX}vip 1* para ativar via PIX`,
 
-  // 3. Prova social + CTA loja
-  `🚀 *VENOYSTORE — RÁPIDA E CONFIÁVEL*
+  // 3. Venoy Studio (Web & Design) + VenoyStore (Entrega Automática)
+  `🚀 *VENOY STUDIO & VENOYSTORE*
 
-⭐ +1000 clientes atendidos com entrega automática imediata.
-🌐 https://venoystore.sharpify.online/ · \`${PREFIX}venoystore\``,
+🎨 *Venoy Studio — Soluções Web & Design*
+Criação de sites profissionais, landing pages que convertem, design gráfico, sistemas web e automações personalizadas para o seu negócio.
+🌐 https://venoystudio.online/
+
+🛒 *VenoyStore — Assinaturas com Entrega Automática*
+Netflix, Spotify, YouTube Premium, Disney+, Canva Pro, CapCut Pro e muito mais com liberação imediata e +1.000 usuários atendidos!
+🛍️ https://venoystore.sharpify.online/ · Use \`${PREFIX}venoystore\``,
 ];
 
 /**
@@ -244,15 +255,6 @@ export async function triggerAnnouncementNow(socket = activeSocket) {
       infoLog(`Disparando auto-anuncio no grupo oficial [${group.subject} (${group.id})]...`);
       await socket.sendPresenceUpdate("composing", group.id);
       await socket.sendMessage(group.id, { text: messageText });
-      await sendInteractiveVenoyStore(
-        socket,
-        group.id,
-        "🛒 *VenoyStore* — Assinaturas, streaming e serviços digitais.\n⚡ Entrega automática | ✅ +1000 usuários satisfeitos\n👉 https://venoystore.sharpify.online/"
-      ).catch(async () => {
-        await socket.sendMessage(group.id, {
-          text: "🛒 VenoyStore: https://venoystore.sharpify.online/\n⚡ Entrega automática | ✅ +1000 usuários satisfeitos",
-        }).catch(() => {});
-      });
       sentCount++;
     } catch (err) {
       errorLog(`Erro ao enviar auto-anuncio para ${group.id}: ${err.message}`);
