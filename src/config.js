@@ -83,9 +83,9 @@ export const TEMP_DIR = path.resolve(__dirname, "..", "assets", "temp");
 // Timeout em milissegundos por evento (0 = resposta instantânea).
 export const TIMEOUT_IN_MILLISECONDS_BY_EVENT = 0;
 
-// Delay de segurança entre comandos (0 = execução imediata sem travas)
-export const MIN_COMMAND_DELAY_MS = 0;
-export const MAX_COMMAND_DELAY_MS = 0;
+// Delay de segurança anti-ban entre comandos para usuários comuns (VIPs e Dono são isentos)
+export const MIN_COMMAND_DELAY_MS = 1800;
+export const MAX_COMMAND_DELAY_MS = 3800;
 
 // Delay de cooldown entre comandos (0 = sem espera de 1:30 min, resposta fluida)
 export const COMMON_USER_DELAY_SECONDS = 0;

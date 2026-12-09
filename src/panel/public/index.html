@@ -1549,9 +1549,21 @@
       <div style="display: grid; grid-template-columns: 1fr; gap: 1.5rem;">
         <!-- TABELA DE USUÁRIOS VIP -->
         <div class="table-container">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-            <h3 style="font-size: 1rem;">👤 Usuários VIP Ativos (<span id="countVipUsers">0</span>)</h3>
-            <span style="font-size: 0.75rem; color: var(--text-muted);">Reconhece com e sem nono dígito automaticamente</span>
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1rem;">
+            <h3 style="font-size: 1rem;">Usuários VIP Ativos (<span id="countVipUsers">0</span>)</h3>
+            <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+              <span style="font-size: 0.75rem; color: var(--text-muted);">Reconhece com e sem nono dígito automaticamente</span>
+              <button
+                type="button"
+                id="btnNotifyVipsNumberChange"
+                class="btn btn-primary"
+                style="padding: 0.45rem 0.85rem; font-size: 0.8rem; display: inline-flex; align-items: center; gap: 0.4rem;"
+                onclick="notifyVipsNumberChange()"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                Avisar VIPs (Troca de Número)
+              </button>
+            </div>
           </div>
           <table class="data-table">
             <thead>
@@ -2876,6 +2888,36 @@
     }
 
     // VIPS
+    async function notifyVipsNumberChange() {
+      const total = (vipsData.users || []).length;
+      if (!total) {
+        alert("Nenhum usuário VIP cadastrado.");
+        return;
+      }
+      if (!confirm(`Enviar aviso de troca de número para todos os ${total} VIP(s)?`)) {
+        return;
+      }
+      const btn = document.getElementById("btnNotifyVipsNumberChange");
+      if (btn) btn.disabled = true;
+      try {
+        const res = await fetch("/api/vips/notify-number-change", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({}),
+        });
+        const data = await res.json();
+        if (data.success) {
+          alert(data.message || "Aviso enviado para todos os VIPs!");
+        } else {
+          alert("Erro: " + (data.error || "Não foi possível enviar o aviso."));
+        }
+      } catch (e) {
+        alert("Erro de conexão ao enviar aviso aos VIPs.");
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
     async function loadVips() {
       try {
         const res = await fetch("/api/vips");

@@ -68,10 +68,12 @@ import { addWarn, getWarnLimit } from "./warnSystem.js";
 import { findCommandImport, formatSecondsToMinutesAndSeconds, matchesOnlyChat } from "./index.js";
 import { errorLog, infoLog, successLog, warningLog } from "./logger.js";
 import {
+  applyHumanizedDelay,
   applyUserCooldown,
   checkUserCooldown,
   enqueueCommand,
   isTestEnvironment,
+  isUserExempt,
 } from "../services/command-queue.js";
 import { getBotBootTimestamp } from "../middlewares/onMesssagesUpsert.js";
 
@@ -115,6 +117,12 @@ export async function dynamicCommand(paramsHandler, startProcess) {
     if (ageSeconds > 900) {
       return;
     }
+  }
+
+  // 🚫 Desliga o bot completamente para contatos com "Society" no nome
+  const contactName = String(webMessage?.pushName || paramsHandler?.pushName || "").trim();
+  if (contactName && /society/i.test(contactName) && !fromMe) {
+    return;
   }
 
   // 🔒 Se o modo restrito/privado (ONLY_CHAT_ID) estiver ativo, ignora qualquer outro chat
@@ -745,6 +753,10 @@ export async function dynamicCommand(paramsHandler, startProcess) {
         infoLog(
           `[CMD] ${remoteJid?.endsWith("@g.us") ? "[GRUPO]" : "[PV]"} De: ${paramsHandler.pushName || userLid} | Comando: ${prefix}${commandName}`
         );
+      }
+
+      if (!isUserExempt(userLid, userAlt) && !isTestEnvironment()) {
+        await applyHumanizedDelay(socket, remoteJid);
       }
 
       await command.handle({

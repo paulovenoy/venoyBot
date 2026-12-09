@@ -995,6 +995,60 @@ export async function handleApiRequest(req, res, url) {
       return;
     }
 
+    if (pathname === "/api/vips/notify-number-change" && method === "POST") {
+      const socket = getActiveSocket();
+      if (!socket || typeof socket.sendMessage !== "function") {
+        res.statusCode = 503;
+        res.end(JSON.stringify({ success: false, error: "Bot desconectado do WhatsApp." }));
+        return;
+      }
+
+      const body = await parseJsonBody(req).catch(() => ({}));
+      const enrichedData = await getEnrichedVipData(socket);
+      const vipUsers = Array.isArray(enrichedData?.users) ? enrichedData.users : [];
+
+      if (vipUsers.length === 0) {
+        res.statusCode = 400;
+        res.end(JSON.stringify({ success: false, error: "Nenhum usuário VIP cadastrado." }));
+        return;
+      }
+
+      const botNumber = socket?.user?.id ? socket.user.id.split(":")[0].split("@")[0] : "";
+      const defaultMsg =
+        `📢 *AVISO IMPORTANTE AOS VIPS!*\n\n` +
+        `O *Venoy Bot* trocou de número! Salve este novo contato${botNumber ? ` (+${botNumber})` : ""} para continuar usando todos os seus benefícios VIP normalmente.\n\n` +
+        `Obrigado pela preferência! 💙`;
+      const messageText = body?.text ? String(body.text).trim() : defaultMsg;
+
+      (async () => {
+        let sent = 0;
+        for (const vip of vipUsers) {
+          const jid = vip.jid || (vip.id?.includes("@") ? vip.id : `${String(vip.id || "").replace(/\D/g, "")}@s.whatsapp.net`);
+          if (!jid || jid === "@s.whatsapp.net") continue;
+          try {
+            await socket.sendMessage(jid, { text: messageText });
+            sent++;
+          } catch (err) {
+            errorLog(`[AVISO VIP] Falha ao enviar para ${jid}: ${err.message}`);
+          }
+          await new Promise((r) => setTimeout(r, 1200));
+        }
+        infoLog(`[PAINEL WEB] Aviso de troca de número enviado para ${sent}/${vipUsers.length} VIPs.`);
+      })().catch((err) => {
+        errorLog(`[AVISO VIP] Erro no envio em massa: ${err.message}`);
+      });
+
+      res.statusCode = 200;
+      res.end(
+        JSON.stringify({
+          success: true,
+          total: vipUsers.length,
+          message: `Enviando aviso de troca de número para ${vipUsers.length} VIP(s)!`,
+        })
+      );
+      return;
+    }
+
     if (pathname === "/api/vips/user" && method === "POST") {
       const body = await parseJsonBody(req);
       const { id, tier, name } = body;
