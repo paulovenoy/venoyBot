@@ -77,6 +77,11 @@ export async function onMessagesUpsert({ socket, messages, startProcess }) {
         }
       }
 
+      // Ignora completamente contatos que tenham "Society" no nome
+      if (/society/i.test(webMessage.pushName || "")) {
+        continue;
+      }
+
       if (webMessage?.message) {
         const remoteJid = webMessage.key?.remoteJid || "";
         const msgKeys = Object.keys(webMessage.message);
