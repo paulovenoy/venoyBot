@@ -4,7 +4,31 @@ import { proto } from "baileys";
 import { normalizeBotChatId } from "../utils/database.js";
 import { warningLog } from "../utils/logger.js";
 
-const blockedContactsBySocket = new WeakMap();
+const contactsBySocket = new WeakMap();
+
+export function getSavedContactDirectory(socket) {
+  return contactsBySocket.get(socket)?.directory || new Map();
+}
+
+function readContactCache(filename) {
+  try {
+    const saved = JSON.parse(fs.readFileSync(filename, "utf8"));
+    return Array.isArray(saved) ? saved : [];
+  } catch (error) {
+    if (error.code !== "ENOENT") warningLog(`Erro ao ler agenda local: ${error.message}`);
+    return [];
+  }
+}
+
+function writeContactCache(filename, entries) {
+  try {
+    const temporary = `${filename}.tmp`;
+    fs.writeFileSync(temporary, JSON.stringify(entries), "utf8");
+    fs.renameSync(temporary, filename);
+  } catch (error) {
+    warningLog(`Erro ao salvar agenda local: ${error.message}`);
+  }
+}
 
 export function shouldSyncContactHistory({ syncType }) {
   const { INITIAL_BOOTSTRAP, RECENT } = proto.HistorySync.HistorySyncType;
@@ -18,26 +42,43 @@ function contactId(value) {
 
 export function bindSocietyContacts(socket, sessionFolder, keys) {
   const filename = path.join(sessionFolder, "society-contacts.json");
+  const directoryFile = path.join(sessionFolder, "contact-directory.json");
+  const directory = new Map(readContactCache(directoryFile).filter((entry) =>
+    Array.isArray(entry) && contactId(entry[0]) && entry[1] && typeof entry[1] === "object"
+  ));
   const blocked = new Map();
-  try {
-    const saved = JSON.parse(fs.readFileSync(filename, "utf8"));
-    if (Array.isArray(saved)) {
-      for (const group of saved.filter(Array.isArray)) {
-        const ids = new Set(group.map(contactId).filter(Boolean));
-        for (const id of ids) blocked.set(id, ids);
-      }
-    }
-  } catch (error) {
-    if (error.code !== "ENOENT") warningLog(`Erro ao ler filtro Society: ${error.message}`);
+  for (const group of readContactCache(filename).filter(Array.isArray)) {
+    const ids = new Set(group.map(contactId).filter(Boolean));
+    for (const id of ids) blocked.set(id, ids);
   }
 
-  blockedContactsBySocket.set(socket, { blocked, keys });
+  contactsBySocket.set(socket, { blocked, directory, keys });
 
   function update(contacts, isHistory = false) {
     let changed = false;
+    let directoryChanged = false;
     for (const contact of contacts || []) {
-      if (!Object.hasOwn(contact, "name") || (isHistory && !contact.name)) continue;
       const ids = new Set([contact.id, contact.lid, contact.phoneNumber].map(contactId).filter(Boolean));
+      for (const id of ids) {
+        const alias = contactId(directory.get(id)?.alternateId);
+        if (alias) ids.add(alias);
+      }
+      const hasSavedName = Object.hasOwn(contact, "name") && (!isHistory || !!contact.name);
+      const savedName = typeof contact.name === "string" ? contact.name.trim() : "";
+      for (const id of ids) {
+        const previous = directory.get(id);
+        const alternateDomain = id.endsWith("@lid") ? "@s.whatsapp.net" : "@lid";
+        const alternateId = [...ids].find((alias) => alias.endsWith(alternateDomain)) || previous?.alternateId;
+        const name = hasSavedName ? savedName : previous?.name;
+        if ((name || alternateId) && (name !== previous?.name || alternateId !== previous?.alternateId)) {
+          directory.set(id, { name, alternateId });
+          directoryChanged = true;
+        } else if (!name && !alternateId && directory.delete(id)) {
+          directoryChanged = true;
+        }
+      }
+
+      if (!hasSavedName) continue;
       for (const id of ids) {
         for (const alias of blocked.get(id) || []) ids.add(alias);
       }
@@ -51,15 +92,10 @@ export function bindSocietyContacts(socket, sessionFolder, keys) {
         }
       }
     }
-    if (!changed) return;
-
-    try {
-      const temporary = `${filename}.tmp`;
+    if (directoryChanged) writeContactCache(directoryFile, [...directory]);
+    if (changed) {
       const groups = [...new Set(blocked.values())].map((ids) => [...ids]);
-      fs.writeFileSync(temporary, JSON.stringify(groups), "utf8");
-      fs.renameSync(temporary, filename);
-    } catch (error) {
-      warningLog(`Erro ao salvar filtro Society: ${error.message}`);
+      writeContactCache(filename, groups);
     }
   }
 
@@ -78,7 +114,7 @@ export async function syncSocietyContacts(socket, credentials) {
 }
 
 export async function isSocietyContact(socket, ...candidates) {
-  const { blocked, keys } = blockedContactsBySocket.get(socket) || {};
+  const { blocked, keys } = contactsBySocket.get(socket) || {};
   if (!blocked?.size) return false;
 
   const ids = candidates.map(contactId).filter(Boolean);

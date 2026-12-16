@@ -1537,7 +1537,7 @@
       <h2 style="font-size: 1.25rem;">Ativação por conversa</h2>
       <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">Grupos começam com o bot desativado. Ative apenas os grupos em que ele deve atuar.</p>
       <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem;">
-        <input type="search" id="botChatSearch" class="form-control" aria-label="Buscar grupo ou contato" placeholder="Buscar grupo ou contato" oninput="renderBotChats()" style="flex: 1; min-width: 12rem;" />
+        <input type="search" id="botChatSearch" class="form-control" aria-label="Buscar por nome ou número" placeholder="Buscar por nome ou número" oninput="renderBotChats()" style="flex: 1; min-width: 12rem;" />
         <button class="btn btn-secondary" onclick="loadBotChats()">Atualizar conversas</button>
       </div>
       <div class="table-container" style="overflow-x: auto;">
@@ -2636,19 +2636,31 @@
       }
     }
 
+    function normalizeChatSearch(value) {
+      return value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+    }
+
     function renderBotChats() {
-      const query = document.getElementById("botChatSearch").value.trim().toLowerCase();
+      const query = normalizeChatSearch(document.getElementById("botChatSearch").value.trim());
+      const phoneQuery = /^[+\d\s().-]+$/.test(query) ? query.replace(/\D/g, "") : "";
       const rows = botChats.filter((chat) =>
-        chat.name.toLowerCase().includes(query) || chat.id.toLowerCase().includes(query)
+        normalizeChatSearch(chat.name).includes(query) ||
+        chat.id.toLowerCase().includes(query) ||
+        (phoneQuery && chat.phone?.replace(/\D/g, "").includes(phoneQuery))
       );
-      document.getElementById("botChatRows").innerHTML = rows.map((chat) => `
-        <tr>
-          <td>${escapeHtml(chat.name)}<div class="group-jid">${escapeHtml(chat.id)}</div></td>
-          <td>${chat.isGroup ? "Grupo" : "Contato"}</td>
-          <td>${chat.isActive ? "Ativo" : "Desativado"}</td>
-          <td>${botChatActivationButton(chat)}</td>
-        </tr>
-      `).join("");
+      document.getElementById("botChatRows").innerHTML = rows.map((chat) => {
+        const detail = chat.phone || chat.id;
+        return `
+          <tr>
+            <td>${escapeHtml(chat.name)}
+              ${detail === chat.name ? "" : `<div class="group-jid">${escapeHtml(detail)}</div>`}
+            </td>
+            <td>${chat.isGroup ? "Grupo" : "Contato"}</td>
+            <td>${chat.isActive ? "Ativo" : "Desativado"}</td>
+            <td>${botChatActivationButton(chat)}</td>
+          </tr>
+        `;
+      }).join("");
       const status = document.getElementById("botChatStatus");
       status.textContent = rows.length ? "" : "Nenhuma conversa encontrada.";
       status.hidden = rows.length > 0;

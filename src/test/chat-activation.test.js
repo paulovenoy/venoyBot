@@ -8,23 +8,33 @@ import { test } from "node:test";
 import { onGroupParticipantsUpdate } from "../middlewares/onGroupParticipantsUpdate.js";
 import { onMessagesUpsert } from "../middlewares/onMesssagesUpsert.js";
 import { getLiveSessionMessages, handleApiRequest, recordLiveMessage, setActiveSocket } from "../panel/api.js";
-import { bindSocietyContacts, isSocietySender } from "../services/society-contacts.js";
+import { bindSocietyContacts, getSavedContactDirectory, isSocietySender } from "../services/society-contacts.js";
 import { deactivateGroup, isActiveGroup, setBotChatActive } from "../utils/database.js";
 
 test("painel controla a ativação de grupos novos e contatos individuais", async (t) => {
   const groupId = "120363000000001234@g.us";
   const phoneId = "5511987654321@s.whatsapp.net";
   const lid = "987654321234567@lid";
+  const directoryLid = "987654321234568@lid";
+  const directoryPhone = "5511987654322@s.whatsapp.net";
   const sent = [];
   const socket = {
+    ev: new EventEmitter(),
     user: { id: "5511000000000:1@s.whatsapp.net" },
     groupFetchAllParticipating: async () => ({ [groupId]: { subject: "Grupo novo" } }),
     sendMessage: async (...args) => sent.push(args),
   };
   deactivateGroup(groupId);
   setBotChatActive(phoneId, true, lid);
+  t.after(() => setBotChatActive(directoryPhone, true, directoryLid));
+  const folder = mkdtempSync(path.join(tmpdir(), "venoy-panel-"));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  bindSocietyContacts(socket, folder);
+  socket.ev.emit("contacts.upsert", [{ id: directoryPhone, lid: directoryLid, name: "João da Agenda" }]);
   setActiveSocket(socket);
   recordLiveMessage({ remoteJid: lid, remoteJidAlt: phoneId, pushName: "Contato", text: "Oi" });
+  recordLiveMessage({ remoteJid: lid, fromMe: true, text: "Olá" });
+  recordLiveMessage({ remoteJid: directoryLid, pushName: "Nome de perfil", text: "Oi" });
 
   const server = createServer((req, res) => {
     void handleApiRequest(req, res, new URL(req.url, "http://localhost"));
@@ -51,6 +61,14 @@ test("painel controla a ativação de grupos novos e contatos individuais", asyn
   });
 
   assert.equal((await list()).find((chat) => chat.id === groupId).isActive, false);
+  const contacts = (await list()).filter((chat) => !chat.isGroup);
+  assert.equal(contacts.find((chat) => chat.id === lid).name, "Contato");
+  assert.equal(contacts.find((chat) => chat.id === lid).phone, "+55 (11) 98765-4321");
+  assert.equal(contacts.find((chat) => chat.id === directoryLid).name, "João da Agenda");
+  assert.equal(contacts.find((chat) => chat.id === directoryLid).phone, "+55 (11) 98765-4322");
+  assert.equal(contacts.filter((chat) => chat.phone === "+55 (11) 98765-4322").length, 1);
+  assert.equal((await (await update(directoryLid, false)).json()).active, false);
+  assert.equal((await (await update(directoryPhone, true)).json()).active, true);
   await receive(groupId, "/on", { participant: phoneId });
   await onGroupParticipantsUpdate({ socket, remoteJid: groupId, action: "add", data: phoneId });
   assert.equal(isActiveGroup(groupId), false);
@@ -101,6 +119,7 @@ test("ignora quem tem Society no nome salvo, inclusive quando o perfil usa outro
   assert.equal(await isSocietySender(reconnected, privateMessage), true);
   reconnected.ev.emit("contacts.upsert", [{ id: phoneId, name: "Equipe Society", lid }]);
   reconnected.ev.emit("contacts.upsert", [{ id: phoneId, name: "Equipe" }]);
+  assert.equal(getSavedContactDirectory(reconnected).get(lid).name, "Equipe");
   assert.equal(await isSocietySender(reconnected, privateMessage), false);
   assert.equal(await isSocietySender(reconnected, groupMessage), false);
 });

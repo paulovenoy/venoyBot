@@ -11,6 +11,7 @@ import {
   addVipGroup,
   addVipUser,
   sendVipWelcomeNotification,
+  formatPhoneNumber,
   getEnrichedVipData,
   getOfficialGroupId,
   getVipGroups,
@@ -39,6 +40,7 @@ import {
   isActiveGroupChatter,
 } from "../services/group-chatter.js";
 import { getSafeGroupMetadata } from "../services/group-cache.js";
+import { getSavedContactDirectory } from "../services/society-contacts.js";
 import { formatUptime, getUptimeStats } from "../services/uptime-monitor.js";
 import {
   activateAntiLinkGroup,
@@ -151,12 +153,14 @@ export function recordLiveMessage({
   timestamp = Date.now(),
 }) {
   if (!remoteJid) return null;
+  const profileName = typeof pushName === "string" ? pushName.trim() : "";
   const entry = {
     id: `msg_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
     remoteJid,
     remoteJidAlt,
     sender: sender || remoteJid,
-    pushName: pushName || (fromMe ? "Venoy Bot" : "Usuário"),
+    pushName: profileName || (fromMe ? "Venoy Bot" : "Usuário"),
+    profileName,
     text: String(text || "").trim(),
     fromMe: !!fromMe,
     type,
@@ -411,11 +415,18 @@ export async function handleApiRequest(req, res, url) {
         }
       }
 
+      const directory = getSavedContactDirectory(socket);
       const recentContacts = new Map();
+      const recentAliases = new Map();
+      const profileNames = new Map();
       for (const message of liveSessionMessages) {
         const id = normalizeBotChatId(message.remoteJid);
-        for (const contactId of getBotContactIds(id, message.remoteJidAlt)) {
+        const contactIds = getBotContactIds(id, message.remoteJidAlt || directory.get(id)?.alternateId);
+        for (const contactId of contactIds) {
+          const alias = contactIds.find((candidate) => candidate.endsWith("@lid") !== contactId.endsWith("@lid"));
+          if (alias) recentAliases.set(contactId, alias);
           recentContacts.set(contactId, message);
+          if (!message.fromMe && message.profileName) profileNames.set(contactId, message.profileName);
         }
       }
 
@@ -427,14 +438,19 @@ export async function handleApiRequest(req, res, url) {
       const listedContacts = new Set();
       for (const candidate of knownContacts) {
         const recent = recentContacts.get(candidate);
-        const [id, ...aliases] = getBotContactIds(candidate,
-          candidate === normalizeBotChatId(recent?.remoteJid) ? recent?.remoteJidAlt : recent?.remoteJid
-        );
+        const alternateId = directory.get(candidate)?.alternateId || recentAliases.get(candidate);
+        const [id, ...aliases] = getBotContactIds(candidate, alternateId);
         if (!id || listedContacts.has(id) || aliases.some((alias) => listedContacts.has(alias))) continue;
-        for (const contactId of [id, ...aliases]) listedContacts.add(contactId);
+        const ids = [id, ...aliases];
+        for (const contactId of ids) listedContacts.add(contactId);
+        const phoneId = ids.find((contactId) => contactId.endsWith("@s.whatsapp.net"));
+        const phone = phoneId ? formatPhoneNumber(phoneId.split("@")[0]) : "";
+        const savedName = ids.map((contactId) => directory.get(contactId)?.name).find(Boolean);
+        const profileName = ids.map((contactId) => profileNames.get(contactId)).find(Boolean);
         chatsList.push({
           id,
-          name: recent && !recent.fromMe ? recent.pushName : id.split("@")[0],
+          name: savedName || profileName || phone || "Contato sem nome",
+          phone,
           isGroup: false,
           isActive: isBotChatActive(id, aliases[0]),
           isOfficial: false,
@@ -464,15 +480,16 @@ export async function handleApiRequest(req, res, url) {
         return;
       }
 
-      let alternateId;
+      const socket = getActiveSocket();
+      let alternateId = getSavedContactDirectory(socket).get(chatId)?.alternateId;
       if (!chatId.endsWith("@g.us")) {
         const recent = liveSessionMessages.findLast((message) =>
           (normalizeBotChatId(message.remoteJid) === chatId && normalizeBotChatId(message.remoteJidAlt)) ||
           normalizeBotChatId(message.remoteJidAlt) === chatId
         );
-        alternateId = normalizeBotChatId(recent?.remoteJidAlt) === chatId ? recent.remoteJid : recent?.remoteJidAlt;
+        alternateId ||= normalizeBotChatId(recent?.remoteJidAlt) === chatId ? recent.remoteJid : recent?.remoteJidAlt;
         if (getBotContactIds(chatId, alternateId).length === 1) {
-          const mapping = getActiveSocket()?.signalRepository?.lidMapping;
+          const mapping = socket?.signalRepository?.lidMapping;
           try {
             if (chatId.endsWith("@lid")) {
               alternateId = await mapping?.getPNForLID?.(chatId);
