@@ -5,6 +5,7 @@
  * @author Paulo Venoy / Venoy Studio
  */
 import { PREFIX } from "../../config.js";
+import { isBotChatActive } from "../../utils/database.js";
 
 export default {
   name: "agendar-mensagem",
@@ -16,7 +17,7 @@ Exemplo: ${PREFIX}agendar-mensagem Reunião amanhã / 10m`,
   /**
    * @param {CommandHandleProps} props
    */
-  handle: async ({ args, sendErrorReply, sendSuccessReply, sendText }) => {
+  handle: async ({ args, remoteJid, sendErrorReply, sendSuccessReply, sendText }) => {
     if (args.length !== 2) {
       return await sendErrorReply(
         `Formato incorreto. Use: ${PREFIX}agendar-mensagem mensagem / tempo
@@ -53,6 +54,7 @@ Use:\n• 10s para 10 segundos\n• 5m para 5 minutos\n• 2h para 2 horas`
     await sendSuccessReply(`⌚ Mensagem agendada para daqui a ${rawTime}...`);
 
     setTimeout(async () => {
+      if (!isBotChatActive(remoteJid)) return;
       await sendText(`⏰ *Mensagem agendada:*\n\n${message}`);
     }, timeInMs);
   },

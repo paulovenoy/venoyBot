@@ -51,6 +51,7 @@ import {
   deactivateAutoStickerGroup,
   deactivateBlockStickersGroup,
   deactivateExitGroup,
+  deactivateGroup,
   deactivateOnlyAdmins,
   deactivateWelcomeGroup,
   getCustomExitMessage,
@@ -58,6 +59,8 @@ import {
   getGroupBranding,
   getPrefix,
   getBadWords,
+  getBotChatOverrides,
+  getBotContactIds,
   setBadWords,
   getGroupBadWords,
   setGroupBadWords,
@@ -74,6 +77,9 @@ import {
   isActiveOnlyAdmins,
   isActiveWelcomeGroup,
   isBlockStickersGroup,
+  isBotChatActive,
+  normalizeBotChatId,
+  setBotChatActive,
   setCustomExitMessage,
   setCustomWelcomeMessage,
   setGroupBranding,
@@ -136,6 +142,7 @@ const MAX_LIVE_MESSAGES = 250;
  */
 export function recordLiveMessage({
   remoteJid,
+  remoteJidAlt,
   sender,
   pushName,
   text,
@@ -147,6 +154,7 @@ export function recordLiveMessage({
   const entry = {
     id: `msg_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
     remoteJid,
+    remoteJidAlt,
     sender: sender || remoteJid,
     pushName: pushName || (fromMe ? "Venoy Bot" : "Usuário"),
     text: String(text || "").trim(),
@@ -367,7 +375,7 @@ export async function handleApiRequest(req, res, url) {
 
       const chatsList = [];
 
-      // Adiciona grupos ativos
+      // Inclui todos os grupos da sessão, mesmo sem ativação.
       for (const [gid, gdata] of Object.entries(rawGroups)) {
         if (!gid.endsWith("@g.us")) continue;
         const recentMsg = liveSessionMessages.filter((m) => m.remoteJid === gid).slice(-1)[0];
@@ -375,6 +383,7 @@ export async function handleApiRequest(req, res, url) {
           id: gid,
           name: gdata.subject || "Grupo Sem Nome",
           isGroup: true,
+          isActive: isActiveGroup(gid),
           isOfficial: isOfficialGroup(gid, gdata.subject),
           isVip: isVipGroup(gid),
           size: gdata.participants?.length || 0,
@@ -385,29 +394,6 @@ export async function handleApiRequest(req, res, url) {
         });
       }
 
-      // Adiciona chats privados que interagiram recentemente
-      const privateSeen = new Set();
-      for (const m of liveSessionMessages) {
-        if (!m.remoteJid.endsWith("@g.us") && !m.remoteJid.includes("broadcast") && !privateSeen.has(m.remoteJid)) {
-          privateSeen.add(m.remoteJid);
-          const lastM = liveSessionMessages.filter((x) => x.remoteJid === m.remoteJid).slice(-1)[0];
-          chatsList.push({
-            id: m.remoteJid,
-            name: m.pushName || m.remoteJid.split("@")[0],
-            isGroup: false,
-            isOfficial: false,
-            isVip: false,
-            size: 2,
-            unread: 0,
-            lastMessage: {
-              text: lastM?.text || "Mensagem recente",
-              time: lastM?.timeFormatted || "--:--",
-              fromMe: !!lastM?.fromMe,
-            },
-          });
-        }
-      }
-
       // Fallback para grupos padrão caso lista esteja vazia em ambiente de testes ou offline
       if (chatsList.length === 0) {
         for (const gid of KNOWN_OFFICIAL_GROUPS) {
@@ -415,6 +401,7 @@ export async function handleApiRequest(req, res, url) {
             id: gid,
             name: "Grupo Oficial Venoy",
             isGroup: true,
+            isActive: isActiveGroup(gid),
             isOfficial: true,
             isVip: false,
             size: 15,
@@ -424,8 +411,80 @@ export async function handleApiRequest(req, res, url) {
         }
       }
 
+      const recentContacts = new Map();
+      for (const message of liveSessionMessages) {
+        const id = normalizeBotChatId(message.remoteJid);
+        for (const contactId of getBotContactIds(id, message.remoteJidAlt)) {
+          recentContacts.set(contactId, message);
+        }
+      }
+
+      const knownContacts = new Set([
+        ...recentContacts.keys(),
+        ...getKnownChats().users,
+        ...Object.keys(getBotChatOverrides()),
+      ]);
+      const listedContacts = new Set();
+      for (const candidate of knownContacts) {
+        const recent = recentContacts.get(candidate);
+        const [id, ...aliases] = getBotContactIds(candidate,
+          candidate === normalizeBotChatId(recent?.remoteJid) ? recent?.remoteJidAlt : recent?.remoteJid
+        );
+        if (!id || listedContacts.has(id) || aliases.some((alias) => listedContacts.has(alias))) continue;
+        for (const contactId of [id, ...aliases]) listedContacts.add(contactId);
+        chatsList.push({
+          id,
+          name: recent && !recent.fromMe ? recent.pushName : id.split("@")[0],
+          isGroup: false,
+          isActive: isBotChatActive(id, aliases[0]),
+          isOfficial: false,
+          isVip: false,
+          size: 2,
+          unread: 0,
+          lastMessage: {
+            text: recent?.text || "",
+            time: recent?.timeFormatted || "--:--",
+            fromMe: !!recent?.fromMe,
+          },
+        });
+      }
+
       res.statusCode = 200;
       res.end(JSON.stringify({ success: true, count: chatsList.length, chats: chatsList }));
+      return;
+    }
+
+    const chatActivationMatch = pathname.match(/^\/api\/session\/chats\/([^/]+)\/activation$/);
+    if (chatActivationMatch && method === "PUT") {
+      const chatId = normalizeBotChatId(chatActivationMatch[1]);
+      const body = await parseJsonBody(req).catch(() => null);
+      if (!chatId || typeof body?.active !== "boolean") {
+        res.statusCode = 400;
+        res.end(JSON.stringify({ success: false, error: "Informe uma conversa e um estado de ativação válidos." }));
+        return;
+      }
+
+      let alternateId;
+      if (!chatId.endsWith("@g.us")) {
+        const recent = liveSessionMessages.findLast((message) =>
+          (normalizeBotChatId(message.remoteJid) === chatId && normalizeBotChatId(message.remoteJidAlt)) ||
+          normalizeBotChatId(message.remoteJidAlt) === chatId
+        );
+        alternateId = normalizeBotChatId(recent?.remoteJidAlt) === chatId ? recent.remoteJid : recent?.remoteJidAlt;
+        if (getBotContactIds(chatId, alternateId).length === 1) {
+          const mapping = getActiveSocket()?.signalRepository?.lidMapping;
+          try {
+            if (chatId.endsWith("@lid")) {
+              alternateId = await mapping?.getPNForLID?.(chatId);
+            } else {
+              alternateId = await mapping?.getLIDForPN?.(chatId);
+            }
+          } catch {}
+        }
+      }
+
+      setBotChatActive(chatId, body.active, alternateId);
+      res.end(JSON.stringify({ success: true, chatId, active: isBotChatActive(chatId, alternateId) }));
       return;
     }
 
@@ -1439,6 +1498,7 @@ export async function handleApiRequest(req, res, url) {
       }
 
       await socket.groupLeave(groupId);
+      deactivateGroup(groupId);
       infoLog(`[PAINEL WEB] Bot saiu do grupo ${groupId}.`);
       res.statusCode = 200;
       res.end(JSON.stringify({ success: true, message: `Bot saiu do grupo ${groupId} com sucesso.` }));

@@ -1303,6 +1303,9 @@
       <span class="nav-label"><svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 4l3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg>Assinantes VIP</span>
       <span class="tab-badge" id="tabBadgeVips">0</span>
     </button>
+    <button class="tab-btn" onclick="switchTab('bot-chats')">
+      <span class="nav-label"><svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.7-4.1A8.5 8.5 0 1 1 21 11.5Z"/><path d="M8 11.5h9"/></svg>Conversas</span>
+    </button>
     <button class="tab-btn" onclick="switchTab('economy')">
       <span class="nav-label"><svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M14.8 9A2 2 0 0 0 13 8h-2a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4h-2a2 2 0 0 1-1.8-1"/><path d="M12 6v2m0 8v2"/></svg>Economia</span>
       <span class="tab-badge" id="tabBadgeEconomy">0</span>
@@ -1530,6 +1533,22 @@
     </section>
 
     <!-- TAB 3: VIPS -->
+    <section id="tab-bot-chats" class="tab-content">
+      <h2 style="font-size: 1.25rem;">Ativação por conversa</h2>
+      <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">Grupos começam com o bot desativado. Ative apenas os grupos em que ele deve atuar.</p>
+      <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem;">
+        <input type="search" id="botChatSearch" class="form-control" aria-label="Buscar grupo ou contato" placeholder="Buscar grupo ou contato" oninput="renderBotChats()" style="flex: 1; min-width: 12rem;" />
+        <button class="btn btn-secondary" onclick="loadBotChats()">Atualizar conversas</button>
+      </div>
+      <div class="table-container" style="overflow-x: auto;">
+        <table class="data-table">
+          <thead><tr><th>Conversa</th><th>Tipo</th><th>Bot</th><th>Ação</th></tr></thead>
+          <tbody id="botChatRows"></tbody>
+        </table>
+        <p id="botChatStatus" class="empty-state" role="status" hidden></p>
+      </div>
+    </section>
+
     <section id="tab-vips" class="tab-content">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
         <div>
@@ -2407,6 +2426,9 @@
   <script>
     let globalStatus = null;
     let groupsData = [];
+    let botChats = [];
+    let botChatsLoadId = 0;
+    const botChatsSaving = new Set();
     let currentGroupFilter = "all";
     let vipsData = { users: [], groups: [] };
     let commandsData = [];
@@ -2465,6 +2487,7 @@
       if (targetContent) targetContent.classList.add("active");
 
       if (tabId === "groups") loadGroups();
+      if (tabId === "bot-chats") loadBotChats();
       if (tabId === "vips") loadVips();
       if (tabId === "economy") loadEconomy();
       if (tabId === "logs") fetchLogs();
@@ -2596,6 +2619,84 @@
       } catch (e) {}
     }
 
+    async function loadBotChats() {
+      const loadId = ++botChatsLoadId;
+      const status = document.getElementById("botChatStatus");
+      status.textContent = "Carregando conversas…";
+      status.hidden = false;
+      try {
+        const res = await fetch("/api/session/chats");
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error("Não foi possível carregar as conversas.");
+        if (loadId !== botChatsLoadId) return;
+        botChats = data.chats;
+        renderBotChats();
+      } catch (error) {
+        if (loadId === botChatsLoadId) status.textContent = error.message;
+      }
+    }
+
+    function renderBotChats() {
+      const query = document.getElementById("botChatSearch").value.trim().toLowerCase();
+      const rows = botChats.filter((chat) =>
+        chat.name.toLowerCase().includes(query) || chat.id.toLowerCase().includes(query)
+      );
+      document.getElementById("botChatRows").innerHTML = rows.map((chat) => `
+        <tr>
+          <td>${escapeHtml(chat.name)}<div class="group-jid">${escapeHtml(chat.id)}</div></td>
+          <td>${chat.isGroup ? "Grupo" : "Contato"}</td>
+          <td>${chat.isActive ? "Ativo" : "Desativado"}</td>
+          <td>${botChatActivationButton(chat)}</td>
+        </tr>
+      `).join("");
+      const status = document.getElementById("botChatStatus");
+      status.textContent = rows.length ? "" : "Nenhuma conversa encontrada.";
+      status.hidden = rows.length > 0;
+    }
+
+    function botChatActivationButton(chat) {
+      const label = chat.isActive ? "Desativar bot" : "Ativar bot";
+      return `<button type="button" class="btn btn-secondary"
+        data-chat-id="${escapeHtml(chat.id)}" data-active="${!chat.isActive}"
+        aria-label="${label} em ${escapeHtml(chat.name)}"
+        onclick="toggleBotChat(this)" ${botChatsSaving.has(chat.id) ? "disabled" : ""}>
+        ${label}
+      </button>`;
+    }
+
+    async function toggleBotChat(button) {
+      const chatId = button.dataset.chatId;
+      if (botChatsSaving.has(chatId)) return;
+      botChatsSaving.add(chatId);
+      button.disabled = true;
+      let saved = false;
+      try {
+        const res = await fetch(`/api/session/chats/${encodeURIComponent(chatId)}/activation`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ active: button.dataset.active === "true" }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || "Não foi possível salvar a ativação.");
+        for (const chat of [...botChats, ...groupsData]) {
+          if (chat.id === chatId) chat.isActive = data.active;
+        }
+        saved = true;
+        showToast(data.active ? "Bot ativado na conversa." : "Bot desativado na conversa.");
+      } catch (error) {
+        showToast(error.message, "error");
+      } finally {
+        botChatsSaving.delete(chatId);
+        button.disabled = false;
+        if (saved) {
+          renderGroups();
+          if (document.getElementById("tab-bot-chats").classList.contains("active")) {
+            await loadBotChats();
+          }
+        }
+      }
+    }
+
     function renderGroups() {
       const container = document.getElementById("groupsGrid");
       const search = (document.getElementById("searchGroupsInput").value || "").toLowerCase();
@@ -2647,6 +2748,7 @@
                   ${g.isOfficial ? '<span class="badge badge-official">Oficial</span>' : ''}
                   ${g.isVip ? '<span class="badge badge-vip">VIP</span>' : ''}
                   ${g.isBotAdmin ? '<span class="badge badge-admin">Admin</span>' : ''}
+                  <span class="badge ${g.isActive ? 'badge-admin' : ''}">${g.isActive ? 'Bot ativo' : 'Bot desativado'}</span>
                   ${isGhost ? '<span class="badge" style="background: rgba(239,68,68,0.18); color: #ef4444; border: 1px solid rgba(239,68,68,0.35);">Fora do Grupo</span>' : ''}
                 </div>
               </div>
@@ -2711,6 +2813,7 @@
             </div>
 
             <div class="group-actions">
+              ${isGhost ? "" : botChatActivationButton(g)}
               ${isGhost ? `
                 <button class="btn btn-danger" onclick="deleteGhostGroup('${g.id}', '${escapeAttr(g.name)}')" style="flex: 1; font-size: 0.75rem; padding: 0.4rem;" title="Limpar dados órfãos deste grupo">
                   🗑️ Limpar Fantasma

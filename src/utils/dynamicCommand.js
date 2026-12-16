@@ -62,6 +62,7 @@ import {
   isActiveGroup,
   isActiveOnlyAdmins,
   isBlockStickersGroup,
+  isBotChatActive,
   muteMember,
 } from "./database.js";
 import { addWarn, getWarnLimit } from "./warnSystem.js";
@@ -132,6 +133,19 @@ export async function dynamicCommand(paramsHandler, startProcess) {
   }
 
   const isGroupChat = remoteJid && remoteJid.endsWith("@g.us");
+  const chatIsActive = () => isBotChatActive(remoteJid, webMessage?.key?.remoteJidAlt || userPhone);
+  if (!chatIsActive()) {
+    if (
+      isGroupChat &&
+      commandName === "on" &&
+      verifyPrefix(prefix, remoteJid) &&
+      isBotOwner({ userLid, userAlt, userPhone, fromMe })
+    ) {
+      const { command } = await findCommandImport("on");
+      await command.handle(paramsHandler);
+    }
+    return;
+  }
   const isOwner =
     fromMe ||
     isBotOwner({ userLid, userAlt, userPhone, fromMe }) ||
@@ -531,6 +545,7 @@ export async function dynamicCommand(paramsHandler, startProcess) {
       if (isReplyingToBot || isCallingVenoy) {
         await sendWaitReact();
         await enqueueCommand(remoteJid, async () => {
+          if (!chatIsActive()) return;
           const queryText = fullMessage
             .replace(/^venoy:?\s*/i, "")
             .replace(new RegExp(`@${botNumber}`, "g"), "")
@@ -594,6 +609,10 @@ export async function dynamicCommand(paramsHandler, startProcess) {
 
       // Redireciona a execução do comando administrativo para o grupo VIP selecionado
       const targetGroupId = targetGroup.groupId;
+      if (!isActiveGroup(targetGroupId)) {
+        await sendWarningReply("O bot está desativado no grupo selecionado.");
+        return;
+      }
       const targetSubject = targetGroup.subject;
 
       const proxyParams = {
@@ -689,6 +708,7 @@ export async function dynamicCommand(paramsHandler, startProcess) {
 
       await sendWaitReact();
       await enqueueCommand(remoteJid, async () => {
+        if (!chatIsActive()) return;
         const aiResponse = await askVenoyAI(fullMessage.trim(), {
           userName: paramsHandler.pushName,
           isGroup: false,
@@ -749,6 +769,7 @@ export async function dynamicCommand(paramsHandler, startProcess) {
 
   try {
     await enqueueCommand(remoteJid, async () => {
+      if (!chatIsActive()) return;
       if (commandName !== "som" && commandName !== "figsom") {
         infoLog(
           `[CMD] ${remoteJid?.endsWith("@g.us") ? "[GRUPO]" : "[PV]"} De: ${paramsHandler.pushName || userLid} | Comando: ${prefix}${commandName}`

@@ -7,6 +7,7 @@
  */
 import { getOfficialGroupId, resolveOfficialGroupId } from "./access-control.js";
 import { getSafeGroupMetadata } from "./group-cache.js";
+import { isActiveGroup } from "../utils/database.js";
 import { infoLog, warningLog, errorLog } from "../utils/logger.js";
 
 const CLOSING_MESSAGES = [
@@ -110,6 +111,7 @@ async function executeBreatherCycle(socket) {
       return;
     }
 
+    if (!isActiveGroup(officialGroupId)) return;
     isBreathing = true;
     infoLog("[BREATHER] Iniciando pausa de 2 minutos no grupo oficial...");
 
@@ -125,6 +127,7 @@ async function executeBreatherCycle(socket) {
 
     // 4. Reabre o grupo para todos os participantes
     await socket.groupSettingUpdate(officialGroupId, "not_announcement");
+    if (!isActiveGroup(officialGroupId)) return;
 
     // 5. Envia mensagem alegre de reabertura
     const reopenMsg = getRandomItem(REOPENING_MESSAGES);

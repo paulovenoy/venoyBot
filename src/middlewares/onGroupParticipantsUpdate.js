@@ -10,12 +10,14 @@ import { ASSETS_DIR } from "../config.js";
 import { exitMessage, welcomeMessage } from "../messages.js";
 import { getProfileImageData } from "../services/baileys.js";
 import {
+  deactivateGroup,
   getCustomExitMessage,
   getCustomWelcomeMessage,
   getOnlyChatId,
   isActiveExitGroup,
   isActiveGroup,
   isActiveWelcomeGroup,
+  normalizeBotChatId,
 } from "../utils/database.js";
 import { extractUserLid, matchesOnlyChat, onlyNumbers } from "../utils/index.js";
 import { errorLog } from "../utils/logger.js";
@@ -34,24 +36,22 @@ export async function onGroupParticipantsUpdate({
       return;
     }
 
+    const userLid = extractUserLid(data);
+    if (!userLid) return;
+
+    const participantIds = [userLid, data?.lid, data?.phoneNumber].map(normalizeBotChatId);
+    const botIds = [socket?.user?.id, socket?.user?.lid].map(normalizeBotChatId).filter(Boolean);
+    if (botIds.some((id) => participantIds.includes(id))) {
+      if (action === "add" || action === "remove") deactivateGroup(remoteJid);
+      return;
+    }
+
     const onlyChat = getOnlyChatId();
     if (onlyChat && !matchesOnlyChat(remoteJid, onlyChat)) {
       return;
     }
 
     if (!isActiveGroup(remoteJid)) {
-      return;
-    }
-
-    // data pode ser string direta ("5511...@s.whatsapp.net") ou objeto
-    const userLid = extractUserLid(data);
-    if (!userLid) {
-      return;
-    }
-
-    // Não enviar boas-vindas para o próprio bot
-    const botLid = socket?.user?.id?.replace(/:[0-9]+@/, "@");
-    if (userLid === botLid || onlyNumbers(userLid) === onlyNumbers(socket?.user?.id)) {
       return;
     }
 

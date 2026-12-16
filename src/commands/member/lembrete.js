@@ -4,6 +4,7 @@
  * @author Paulo Venoy / Venoy Studio
  */
 import { PREFIX } from "../../config.js";
+import { isBotChatActive } from "../../utils/database.js";
 
 export default {
   name: "lembrete",
@@ -21,6 +22,7 @@ export default {
     sendReply,
     sendWarningReply,
     sendSuccessReact,
+    webMessage,
   }) => {
     const raw = String(fullArgs || "").trim();
     const match = raw.match(/^(\d+)\s*(s|m|h)\s+(.+)$/i);
@@ -50,6 +52,7 @@ export default {
     );
 
     setTimeout(async () => {
+      if (!isBotChatActive(remoteJid, webMessage?.key?.remoteJidAlt)) return;
       try {
         const mentionJid = userLid || undefined;
         await socket.sendMessage(remoteJid, {

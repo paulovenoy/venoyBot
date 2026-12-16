@@ -14,7 +14,7 @@ import {
   isOfficialGroup,
 } from "./access-control.js";
 import { getSafeGroupMetadata } from "./group-cache.js";
-import { getOnlyChatId } from "../utils/database.js";
+import { getOnlyChatId, isActiveGroup } from "../utils/database.js";
 import { errorLog, infoLog, successLog } from "../utils/logger.js";
 import { buildFlashPromoMessage, isFlashPromoActive } from "./flash-promo.js";
 
@@ -235,7 +235,7 @@ export async function triggerAnnouncementNow(socket = activeSocket) {
     return { success: false, sentCount: 0 };
   }
 
-  const eligibleGroups = await getOfficialVenoyGroups(socket);
+  const eligibleGroups = (await getOfficialVenoyGroups(socket)).filter(({ id }) => isActiveGroup(id));
 
   if (!eligibleGroups.length) {
     infoLog("Nenhum grupo oficial (VENOY/PATH) encontrado para auto-anúncio.");
@@ -254,6 +254,7 @@ export async function triggerAnnouncementNow(socket = activeSocket) {
     try {
       infoLog(`Disparando auto-anuncio no grupo oficial [${group.subject} (${group.id})]...`);
       await socket.sendPresenceUpdate("composing", group.id);
+      if (!isActiveGroup(group.id)) continue;
       await socket.sendMessage(group.id, { text: messageText });
       sentCount++;
     } catch (err) {

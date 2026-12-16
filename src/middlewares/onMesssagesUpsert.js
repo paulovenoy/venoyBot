@@ -6,7 +6,7 @@
  */
 import { DEVELOPER_MODE } from "../config.js";
 import { badMacHandler } from "../utils/badMacHandler.js";
-import { checkIfMemberIsMuted } from "../utils/database.js";
+import { checkIfMemberIsMuted, isBotChatActive } from "../utils/database.js";
 import { dynamicCommand } from "../utils/dynamicCommand.js";
 import {
   GROUP_PARTICIPANT_ADD,
@@ -45,7 +45,9 @@ export async function onMessagesUpsert({ socket, messages, startProcess }) {
   updateSocketActivity();
 
   // 📦 Pré-escaneia mensagens em lote (álbuns do WhatsApp) para registrar comando caso apenas um item contenha /som ou /s
-  scanUpsertMessagesForBatch(messages);
+  scanUpsertMessagesForBatch(messages.filter(({ key }) =>
+    isBotChatActive(key?.remoteJid, key?.remoteJidAlt)
+  ));
 
   for (const webMessage of messages) {
     if (DEVELOPER_MODE) {
@@ -82,8 +84,10 @@ export async function onMessagesUpsert({ socket, messages, startProcess }) {
         continue;
       }
 
+      const { remoteJid, remoteJidAlt } = webMessage.key || {};
+      const chatActive = isBotChatActive(remoteJid, remoteJidAlt);
+
       if (webMessage?.message) {
-        const remoteJid = webMessage.key?.remoteJid || "";
         const msgKeys = Object.keys(webMessage.message);
 
         // Registra mensagem na sessão ao vivo do WhatsApp Web do painel
@@ -101,6 +105,7 @@ export async function onMessagesUpsert({ socket, messages, startProcess }) {
           if (textSnippet) {
             recordLiveMessage({
               remoteJid,
+              remoteJidAlt,
               sender: webMessage.key?.participant || remoteJid,
               pushName: webMessage.pushName || "",
               text: textSnippet,
@@ -109,7 +114,18 @@ export async function onMessagesUpsert({ socket, messages, startProcess }) {
           }
         } catch {}
 
-        messageHandler(socket, webMessage);
+        if (chatActive) messageHandler(socket, webMessage);
+      }
+
+      if (!chatActive) {
+        if (webMessage.message) trackKnownChat({ remoteJid });
+        if (remoteJid?.endsWith("@g.us") && webMessage.message) {
+          const commonFunctions = loadCommonFunctions({ socket, webMessage });
+          if (commonFunctions?.commandName === "on") {
+            await dynamicCommand(commonFunctions, startProcess);
+          }
+        }
+        continue;
       }
 
       if (isAddOrLeave.includes(webMessage.messageStubType)) {

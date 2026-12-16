@@ -111,24 +111,24 @@ describe("Database Functions", () => {
 
   describe("Active Groups", () => {
     const testGroupId = "111222333@g.us";
-    let inactiveGroupsBackup;
+    let chatActivationBackup;
 
     before(() => {
-      const inactiveGroupsPath = path.resolve(
+      const chatActivationPath = path.resolve(
         testDatabasePath,
-        "inactive-groups.json"
+        "chat-activation.json"
       );
-      if (fs.existsSync(inactiveGroupsPath)) {
-        inactiveGroupsBackup = fs.readFileSync(inactiveGroupsPath, "utf8");
+      if (fs.existsSync(chatActivationPath)) {
+        chatActivationBackup = fs.readFileSync(chatActivationPath, "utf8");
       }
     });
 
     after(() => {
-      cleanupJsonFile("inactive-groups", inactiveGroupsBackup);
+      cleanupJsonFile("chat-activation", chatActivationBackup);
     });
 
-    it("should return true for active group by default", () => {
-      assert.strictEqual(database.isActiveGroup(testGroupId), true);
+    it("should leave a group disabled until explicitly enabled", () => {
+      assert.strictEqual(database.isActiveGroup("120363000000001110@g.us"), false);
     });
 
     it("should deactivate group", () => {

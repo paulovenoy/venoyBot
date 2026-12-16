@@ -7,7 +7,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { ONLY_CHAT_ID, ONLY_GROUP_ID, PREFIX, SPIDER_API_TOKEN } from "../config.js";
+import { ASSETS_DIR, ONLY_CHAT_ID, ONLY_GROUP_ID, PREFIX, SPIDER_API_TOKEN } from "../config.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -21,6 +21,7 @@ const AUTO_STICKER_GROUPS_FILE = "auto-sticker-groups";
 const CONFIG_FILE = "config";
 const EXIT_GROUPS_FILE = "exit-groups";
 const GROUP_RESTRICTIONS_FILE = "group-restrictions";
+const CHAT_ACTIVATION_FILE = "chat-activation";
 const INACTIVE_GROUPS_FILE = "inactive-groups";
 const MUTE_FILE = "muted";
 const ONLY_ADMINS_FILE = "only-admins";
@@ -65,10 +66,8 @@ function writeJSON(jsonFile, data, formatIfNotExists = []) {
 
   createIfNotExists(fullPath, formatIfNotExists);
 
-  // Invalida e atualiza cache em memória imediatamente
-  dbMemoryCache.set(fullPath, { data, timestamp: Date.now() });
-
   fs.writeFileSync(fullPath, JSON.stringify(data, null, 2), "utf8");
+  dbMemoryCache.set(fullPath, { data, timestamp: Date.now() });
 }
 
 export function activateExitGroup(groupId) {
@@ -134,43 +133,78 @@ export function isActiveWelcomeGroup(groupId) {
 }
 
 export function activateGroup(groupId) {
-  const filename = INACTIVE_GROUPS_FILE;
-
-  const inactiveGroups = readJSON(filename);
-
-  const index = inactiveGroups.indexOf(groupId);
-
-  if (index === -1) {
-    return;
-  }
-
-  inactiveGroups.splice(index, 1);
-
-  writeJSON(filename, inactiveGroups);
+  setBotChatActive(groupId, true);
 }
 
 export function deactivateGroup(groupId) {
-  const filename = INACTIVE_GROUPS_FILE;
-
-  const inactiveGroups = readJSON(filename);
-
-  if (!inactiveGroups.includes(groupId)) {
-    inactiveGroups.push(groupId);
-  }
-
-  writeJSON(filename, inactiveGroups);
+  setBotChatActive(groupId, false);
 }
 
 export function isActiveGroup(groupId) {
-  if (!groupId || !String(groupId).endsWith("@g.us")) {
-    return false;
+  return !!groupId?.endsWith("@g.us") && isBotChatActive(groupId);
+}
+
+export function normalizeBotChatId(value) {
+  if (typeof value !== "string") return null;
+  const id = value.trim().replace(/:[0-9]+@/, "@");
+  return /^[0-9]+(?:-[0-9]+)?@g\.us$|^[0-9]+@(?:s\.whatsapp\.net|lid)$/.test(id)
+    ? id
+    : null;
+}
+
+export function getBotChatOverrides() {
+  return readJSON(CHAT_ACTIVATION_FILE, {});
+}
+
+export function getBotContactIds(chatId, alternateId) {
+  const id = normalizeBotChatId(chatId);
+  if (!id || id.endsWith("@g.us")) return [];
+
+  const [user, domain] = id.split("@");
+  const isLid = domain === "lid";
+  const alternateDomain = isLid ? "@s.whatsapp.net" : "@lid";
+  const ids = new Set([id]);
+  const alias = normalizeBotChatId(alternateId);
+  if (alias?.endsWith(alternateDomain)) ids.add(alias);
+
+  // Reutiliza o mapeamento local da sessão, inclusive após reiniciar.
+  const mappingKey = isLid ? `${user}_reverse` : user;
+  const mappingPath = path.join(ASSETS_DIR, "auth", "baileys", `lid-mapping-${mappingKey}.json`);
+  if (fs.existsSync(mappingPath)) {
+    try {
+      const mappedUser = JSON.parse(fs.readFileSync(mappingPath, "utf8"));
+      const mappedId = normalizeBotChatId(`${mappedUser}${alternateDomain}`);
+      if (mappedId) ids.add(mappedId);
+    } catch {}
   }
+  return [...ids];
+}
 
-  const filename = INACTIVE_GROUPS_FILE;
+export function isBotChatActive(chatId, alternateId) {
+  const id = normalizeBotChatId(chatId);
+  if (!id) return false;
 
-  const inactiveGroups = readJSON(filename);
+  const overrides = getBotChatOverrides();
+  if (id.endsWith("@g.us")) return overrides[id] === true;
 
-  return !inactiveGroups.includes(groupId);
+  return getBotContactIds(id, alternateId).every((contactId) => overrides[contactId] !== false);
+}
+
+export function setBotChatActive(chatId, active, alternateId) {
+  const id = normalizeBotChatId(chatId);
+  if (!id || typeof active !== "boolean") return;
+
+  const overrides = getBotChatOverrides();
+  if (id.endsWith("@g.us")) {
+    if (active) overrides[id] = true;
+    else delete overrides[id];
+  } else {
+    for (const contactId of getBotContactIds(id, alternateId)) {
+      if (active) delete overrides[contactId];
+      else overrides[contactId] = false;
+    }
+  }
+  writeJSON(CHAT_ACTIVATION_FILE, overrides, {});
 }
 
 export function getAutoResponderResponse(match) {
@@ -645,6 +679,7 @@ export function purgeGroupData(groupId) {
   }
 
   const objectFiles = [
+    CHAT_ACTIVATION_FILE,
     CUSTOM_MESSAGES_FILE,
     GROUP_BRANDING_FILE,
     PREFIX_GROUPS_FILE,
