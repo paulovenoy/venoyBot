@@ -1,10 +1,14 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { once } from "node:events";
+import { EventEmitter, once } from "node:events";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { test } from "node:test";
 import { onGroupParticipantsUpdate } from "../middlewares/onGroupParticipantsUpdate.js";
 import { onMessagesUpsert } from "../middlewares/onMesssagesUpsert.js";
-import { handleApiRequest, recordLiveMessage, setActiveSocket } from "../panel/api.js";
+import { getLiveSessionMessages, handleApiRequest, recordLiveMessage, setActiveSocket } from "../panel/api.js";
+import { bindSocietyContacts, isSocietySender } from "../services/society-contacts.js";
 import { deactivateGroup, isActiveGroup, setBotChatActive } from "../utils/database.js";
 
 test("painel controla a ativação de grupos novos e contatos individuais", async (t) => {
@@ -65,4 +69,38 @@ test("painel controla a ativação de grupos novos e contatos individuais", asyn
   assert.equal((await list()).find((chat) => chat.id === lid).isActive, true);
   assert.equal((await update(groupId, "false")).status, 400);
   assert.equal((await update("status@broadcast", true)).status, 400);
+});
+
+test("ignora quem tem Society no nome salvo, inclusive quando o perfil usa outro nome", async (t) => {
+  const folder = mkdtempSync(path.join(tmpdir(), "venoy-society-"));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const phoneId = "5511987654333@s.whatsapp.net";
+  const lid = "987654321234333@lid";
+  const groupId = "120363000000001333@g.us";
+  const socket = { ev: new EventEmitter() };
+  const keys = { get: async () => ({ "987654321234333_reverse": "5511987654333" }) };
+  bindSocietyContacts(socket, folder, keys);
+  const privateMessage = {
+    key: { remoteJid: phoneId, id: "society-message" },
+    pushName: "Nome de perfil",
+    message: { conversation: "/menu" },
+  };
+
+  socket.ev.emit("contacts.update", [{ id: phoneId, notify: "Society no perfil" }]);
+  assert.equal(await isSocietySender(socket, privateMessage), false);
+  socket.ev.emit("contacts.upsert", [{ id: phoneId, name: "Equipe sOcIeTy" }]);
+  const groupMessage = { key: { remoteJid: groupId, participant: lid } };
+  assert.equal(await isSocietySender(socket, groupMessage), true);
+  assert.equal(await isSocietySender(socket, { key: { remoteJid: phoneId, fromMe: true } }), false);
+
+  await onMessagesUpsert({ socket, messages: [privateMessage], startProcess: Date.now() });
+  assert.equal(getLiveSessionMessages(phoneId).length, 0);
+
+  const reconnected = { ev: new EventEmitter() };
+  bindSocietyContacts(reconnected, folder, keys);
+  assert.equal(await isSocietySender(reconnected, privateMessage), true);
+  reconnected.ev.emit("contacts.upsert", [{ id: phoneId, name: "Equipe Society", lid }]);
+  reconnected.ev.emit("contacts.upsert", [{ id: phoneId, name: "Equipe" }]);
+  assert.equal(await isSocietySender(reconnected, privateMessage), false);
+  assert.equal(await isSocietySender(reconnected, groupMessage), false);
 });

@@ -120,12 +120,6 @@ export async function dynamicCommand(paramsHandler, startProcess) {
     }
   }
 
-  // 🚫 Desliga o bot completamente para contatos com "Society" no nome
-  const contactName = String(webMessage?.pushName || paramsHandler?.pushName || "").trim();
-  if (contactName && /society/i.test(contactName) && !fromMe) {
-    return;
-  }
-
   // 🔒 Se o modo restrito/privado (ONLY_CHAT_ID) estiver ativo, ignora qualquer outro chat
   const onlyChat = getOnlyChatId();
   if (onlyChat && !matchesOnlyChat(remoteJid, onlyChat)) {

@@ -20,6 +20,7 @@ import pino from "pino";
 import { ASSETS_DIR, DATABASE_DIR, TEMP_DIR, WAWEB_VERSION } from "../config.js";
 import { onMessagesUpsert } from "../middlewares/onMesssagesUpsert.js";
 import { getSafeGroupMetadata } from "./group-cache.js";
+import { bindSocietyContacts, shouldSyncContactHistory, syncSocietyContacts } from "./society-contacts.js";
 import { onlyNumbers } from "../utils/index.js";
 import { storeBounded } from "../utils/bounded-cache.js";
 import { errorLog, infoLog, successLog, warningLog } from "../utils/logger.js";
@@ -128,13 +129,14 @@ async function launchSubBotSession(phone, { ownerJid, mainSocket, autoReconnect 
     syncFullHistory: false,
     emitOwnEvents: false,
     msgRetryCounterCache,
-    shouldSyncHistoryMessage: () => false,
+    shouldSyncHistoryMessage: shouldSyncContactHistory,
     getMessage: async (key) => {
       const msg = messageStore.get(key.id);
       return msg?.message || undefined;
     },
   });
 
+  bindSocietyContacts(subSocket, sessionFolder, state.keys);
   subSocket.ev.on("creds.update", saveCreds);
 
   subSocket.ev.on("messages.upsert", async (data) => {
@@ -161,6 +163,7 @@ async function launchSubBotSession(phone, { ownerJid, mainSocket, autoReconnect 
     const { connection, lastDisconnect } = update;
 
     if (connection === "open") {
+      void syncSocietyContacts(subSocket, state.creds);
       successLog(`🎉 [SUB-BOT] Número ${cleanPhone} conectado com sucesso como sub-bot!`);
 
       activeSubBots.set(cleanPhone, {

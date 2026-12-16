@@ -18,6 +18,7 @@ import { loadCommonFunctions } from "../utils/loadCommonFunctions.js";
 import { errorLog, infoLog } from "../utils/logger.js";
 import { trackKnownChat } from "../services/broadcast.js";
 import { recordChatActivity } from "../services/auto-cleaner.js";
+import { isSocietySender } from "../services/society-contacts.js";
 import { isTestEnvironment } from "../services/command-queue.js";
 import { customMiddleware } from "./customMiddleware.js";
 import { messageHandler } from "./messageHandler.js";
@@ -43,6 +44,11 @@ export async function onMessagesUpsert({ socket, messages, startProcess }) {
   }
 
   updateSocketActivity();
+
+  // Processa atualizações de contato emitidas no mesmo lote do Baileys.
+  await Promise.resolve();
+  const blockedSenders = await Promise.all(messages.map((message) => isSocietySender(socket, message)));
+  messages = messages.filter((_, index) => !blockedSenders[index]);
 
   // 📦 Pré-escaneia mensagens em lote (álbuns do WhatsApp) para registrar comando caso apenas um item contenha /som ou /s
   scanUpsertMessagesForBatch(messages.filter(({ key }) =>
@@ -77,11 +83,6 @@ export async function onMessagesUpsert({ socket, messages, startProcess }) {
         if (ageSeconds > 900) {
           continue;
         }
-      }
-
-      // Ignora completamente contatos que tenham "Society" no nome
-      if (/society/i.test(webMessage.pushName || "")) {
-        continue;
       }
 
       const { remoteJid, remoteJidAlt } = webMessage.key || {};

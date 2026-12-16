@@ -27,6 +27,7 @@ import { PREFIX, TEMP_DIR, WAWEB_VERSION } from "./config.js";
 import { load } from "./loader.js";
 import { announceNewsOnce, announceReleaseBroadcastOnce } from "./news.js";
 import { startFlashPromoScheduler } from "./services/flash-promo.js";
+import { bindSocietyContacts, shouldSyncContactHistory, syncSocietyContacts } from "./services/society-contacts.js";
 import { setActiveSocket, setLatestQr } from "./panel/api.js";
 import { getSafeGroupMetadata, registerNativeGroupMetadata } from "./services/group-cache.js";
 import {
@@ -255,13 +256,14 @@ export async function connect() {
     syncFullHistory: false,
     emitOwnEvents: false,
     msgRetryCounterCache,
-    shouldSyncHistoryMessage: () => false,
+    shouldSyncHistoryMessage: shouldSyncContactHistory,
     getMessage: async (key) => {
       const msg = messageStore.get(key.id);
       return msg?.message || undefined;
     },
   });
 
+  bindSocietyContacts(socket, baileysFolder, state.keys);
   originalGroupMetadata = socket.groupMetadata.bind(socket);
   registerNativeGroupMetadata(originalGroupMetadata);
 
@@ -439,6 +441,7 @@ export async function connect() {
 
       triggerSafeReconnect(reconnectDelay, `Desconexão status ${statusCode}`);
     } else if (connection === "open") {
+      void syncSocietyContacts(socket, state.creds);
       handshakeFailureCount = 0;
       connectionConflictCount = 0;
       setLatestQr(null);
