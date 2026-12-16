@@ -4,7 +4,7 @@
 .DESCRIPTION
     1. Salva (commit) e envia (push) as mudancas locais para o GitHub.
     2. Se existir .vps-deploy.json (ou parametros -VpsHost/-VpsUser), conecta via SSH
-       na VPS e executa o atualizador (update.sh ou update.ps1) automaticamente.
+       na VPS Windows e executa install.ps1 -Update automaticamente.
     3. Caso contrario, basta mandar /atualizar no WhatsApp do bot!
 .EXAMPLE
     .\deploy-vps.ps1
@@ -15,11 +15,9 @@ param(
     [string]$Message = "",
     [string]$Branch = "main",
     [string]$VpsHost = "",
-    [string]$VpsUser = "root",
+    [string]$VpsUser = "Administrator",
     [int]$VpsPort = 22,
-    [string]$VpsDir = "~/venoyBot",
-    [ValidateSet("linux", "windows")]
-    [string]$VpsOs = "linux",
+    [string]$VpsDir = "C:/venoyBot",
     [switch]$SkipSsh
 )
 
@@ -39,9 +37,9 @@ if (Test-Path -LiteralPath $configPath) {
         if ($cfg.port) { $VpsPort = [int]$cfg.port }
         if ($cfg.dir) { $VpsDir = $cfg.dir }
         if ($cfg.branch) { $Branch = $cfg.branch }
-        if ($cfg.os) { $VpsOs = $cfg.os }
+        if ($cfg.os -and $cfg.os -ne "windows") { throw "O deploy agora suporta VPS Windows. Ajuste .vps-deploy.json." }
     } catch {
-        Write-Warning "Nao foi possivel ler .vps-deploy.json: $($_.Exception.Message)"
+        throw "Nao foi possivel ler .vps-deploy.json: $($_.Exception.Message)"
     }
 }
 
@@ -53,6 +51,7 @@ if ($status) {
     }
     Write-Host "==> Adicionando arquivos alterados..." -ForegroundColor Cyan
     & git add -A
+    if ($LASTEXITCODE -ne 0) { throw "Falha ao adicionar arquivos ao Git." }
     & git commit -m $Message
     if ($LASTEXITCODE -ne 0) {
         throw "Falha ao criar commit Git."
@@ -72,11 +71,12 @@ Write-Host "[OK] Codigo enviado ao GitHub!" -ForegroundColor Green
 if (-not $SkipSsh -and $VpsHost) {
     Write-Host ""
     Write-Host "==> Conectando na VPS ($VpsUser@$VpsHost`:$VpsPort) para atualizar..." -ForegroundColor Cyan
-    if ($VpsOs -eq "windows") {
-        $remoteCmd = "cd /d $VpsDir && powershell -ExecutionPolicy Bypass -File .\update.ps1"
-    } else {
-        $remoteCmd = "cd $VpsDir && BRANCH=$Branch bash update.sh"
-    }
+    # EncodedCommand preserva caminhos com espacos e colchetes no SSH Windows.
+    $safeDir = $VpsDir.Replace("'", "''")
+    $safeBranch = $Branch.Replace("'", "''")
+    $remoteScript = "& { `$ErrorActionPreference = 'Stop'; Set-Location -LiteralPath '$safeDir'; git pull --ff-only origin '$safeBranch'; if (`$LASTEXITCODE -ne 0) { exit 1 }; & '.\install.ps1' -Update -Branch '$safeBranch' }"
+    $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($remoteScript))
+    $remoteCmd = "powershell.exe -NoProfile -EncodedCommand $encoded"
 
     & ssh -p $VpsPort "$VpsUser@$VpsHost" $remoteCmd
     if ($LASTEXITCODE -ne 0) {
@@ -89,5 +89,5 @@ if (-not $SkipSsh -and $VpsHost) {
     Write-Host "[DICA] Codigo ja esta no GitHub! Para aplicar na VPS agora:" -ForegroundColor Yellow
     Write-Host "  Opcao 1 (Mais rapida): Mande /atualizar no WhatsApp do proprio bot!" -ForegroundColor White
     Write-Host "  Opcao 2 (Automatico daqui): Copie .vps-deploy.example.json para .vps-deploy.json com o IP da VPS." -ForegroundColor White
-    Write-Host "  Opcao 3 (Manual na VPS): bash update.sh (Linux) ou .\update.ps1 (Windows)" -ForegroundColor White
+    Write-Host "  Opcao 3 (Manual na VPS): git pull --ff-only origin $Branch; .\install.ps1 -Update" -ForegroundColor White
 }

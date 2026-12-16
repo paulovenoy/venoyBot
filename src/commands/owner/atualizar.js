@@ -42,7 +42,7 @@ export default {
     const cwd = process.cwd();
     if (!fs.existsSync(path.join(cwd, ".git"))) {
       await sendErrorReply(
-        "Esta pasta na VPS não é um repositório Git. Rode `bash install.sh` ou clone pelo GitHub primeiro."
+        "Esta pasta na VPS não é um repositório Git. Clone pelo GitHub e execute `install.ps1` no PowerShell primeiro."
       );
       return;
     }

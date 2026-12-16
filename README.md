@@ -6,7 +6,7 @@
 
 **Bot multifuncional de WhatsApp com Baileys v7, figurinhas com som nativo, menu interativo, moderação avançada, VIP/PIX e Painel Executivo Web.**
 
-[![Versão](https://img.shields.io/badge/Versão-7.10.0-0066FF?style=for-the-badge&labelColor=05080F)](https://github.com/paulovenoy/venoyBot)
+[![Versão](https://img.shields.io/badge/Versão-7.11.0-0066FF?style=for-the-badge&labelColor=05080F)](https://github.com/paulovenoy/venoyBot)
 [![Node.js](https://img.shields.io/badge/Node.js-22%2B-10B981?style=for-the-badge&logo=node.js&logoColor=white&labelColor=05080F)](https://nodejs.org)
 [![Baileys](https://img.shields.io/badge/Baileys-v7-0EA5E9?style=for-the-badge&logo=whatsapp&logoColor=white&labelColor=05080F)](https://github.com/WhiskeySockets/Baileys)
 [![Licença](https://img.shields.io/badge/Licença-ISC-64748B?style=for-the-badge&labelColor=05080F)](./LICENSE)
@@ -116,51 +116,49 @@ Ao iniciar o bot, o painel fica disponível em `http://localhost:3000`:
 - **FFmpeg** no `PATH` (stickers, áudio e vídeo)
 - **Git**
 
-### 💻 Windows / Local
+### 💻 Windows / VPS Windows
 
-```bash
+No PowerShell, dentro da pasta clonada do projeto:
+
+```powershell
 git clone https://github.com/paulovenoy/venoyBot.git
 cd venoyBot
-npm install
-npm start
+.\install.ps1
 ```
 
-Na primeira execução, escaneie o **QR Code** no terminal pelo WhatsApp (*Aparelhos Conectados*).
+O instalador verifica Node.js >= 22.8.0, Git e FFmpeg, instala as dependências com `npm ci` e inicia o processo `venoy-bot` no PM2. Algumas instalações exigem PowerShell como administrador. Use `pm2 logs venoy-bot` para escanear o QR Code. Trocar o número: `npm run trocar-numero`.
 
-> 🔄 Trocar número conectado: `npm run trocar-numero`
+### 🎛️ Gerenciar com dois cliques
 
----
+- `iniciar-venoyBot.bat`: inicia o bot ou reinicia o processo já cadastrado e salva a lista do PM2.
+- `comandos-venoyBot.bat`: menu para status, logs, reiniciar, iniciar, parar, remover, salvar e monitorar.
+
+Os dois scripts usam a própria pasta como diretório do bot, inclusive em caminhos com espaços e colchetes, como `D:\[VENOY]\[Venoy Studio]\venoyBot`. Node.js, PM2 e dependências devem estar instalados. O processo executa `src/index.js`.
 
 ## ☁️ Deploy na VPS
 
-### Instalação rápida (1 comando)
+### Enviar alterações ao GitHub
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/paulovenoy/venoyBot/main/install.sh | bash
+No computador de desenvolvimento:
+
+```powershell
+.\deploy-vps.ps1 -Message "chore: atualiza VenoyBot" -SkipSsh
 ```
 
-O `install.sh` faz automaticamente:
-- instala dependências do sistema (git, curl, ffmpeg, build-essential)
-- instala Node.js 22 via NVM se necessário
-- clona/atualiza o repositório
-- roda `npm install`
-- inicia/reinicia com **PM2** (`venoy-bot`)
+Para atualizar também uma VPS Windows por SSH, copie `.vps-deploy.example.json` para `.vps-deploy.json` e configure host, usuário, porta e caminho real da instalação. A VPS precisa ter o servidor OpenSSH configurado. Execute `.\deploy-vps.ps1`. A configuração local é ignorada pelo Git.
 
-**Variáveis opcionais:**
-```bash
-REPO_URL="https://github.com/paulovenoy/venoyBot.git" BRANCH="main" INSTALL_DIR="$HOME/venoyBot" bash install.sh
+### Atualizar na VPS Windows
+
+No PowerShell, dentro da pasta do bot:
+
+```powershell
+git pull --ff-only origin main
+if ($LASTEXITCODE -eq 0) { .\install.ps1 -Update }
 ```
 
-### Atualização
+O modo `-Update` busca o código, instala os pacotes do lockfile e reinicia o PM2. Se houver conflito com alterações locais, interrompe a atualização para que você resolva antes de continuar. Também é possível enviar `/atualizar` pelo WhatsApp como dono do bot.
 
-```bash
-cd ~/venoyBot
-bash update.sh
-```
-
-### Comandos PM2 úteis
-
-```bash
+```powershell
 pm2 logs venoy-bot
 pm2 restart venoy-bot
 pm2 stop venoy-bot
@@ -204,8 +202,10 @@ venoyBot/
 │   ├── config.js            # Configurações principais
 │   ├── index.js             # Entrada
 │   └── menu.js              # Catálogo/formatação do menu
-├── install.sh               # Instalador VPS
-├── update.sh                # Atualizador VPS
+├── install.ps1              # Instalação e atualização Windows (-Update)
+├── deploy-vps.ps1           # Publicação GitHub e deploy SSH Windows
+├── iniciar-venoyBot.bat     # Iniciar/reiniciar com PM2
+├── comandos-venoyBot.bat    # Menu de gerenciamento PM2
 ├── package.json
 └── README.md
 ```

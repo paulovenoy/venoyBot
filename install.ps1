@@ -14,10 +14,11 @@ param(
     [string]$Branch = $(if ($env:BRANCH) { $env:BRANCH } else { "main" }),
     [string]$InstallDir = $(if ($env:INSTALL_DIR) { $env:INSTALL_DIR } else { Join-Path $env:USERPROFILE "venoyBot" }),
     [switch]$OpenFirewall,
+    [switch]$Update,
     [switch]$NoStart
 )
 
-$ErrorActionPreference = "Continue"
+$ErrorActionPreference = "Stop"
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
 function Write-Step {
@@ -267,14 +268,22 @@ if ($runningInsideRepo) {
     Write-Step "Modo clone remoto. Destino: $TargetDir"
 }
 
+if (-not $Update) {
 Write-Step "1/5 Verificando e instalando Node.js >= 22.8.0..."
 Install-Node22
 
 Write-Step "2/5 Verificando e instalando FFmpeg..."
 Install-FFmpeg
+}
 
 Write-Step "3/5 Preparando arquivos do projeto..."
-if ($runningInsideRepo) {
+if ($Update) {
+    if (-not (Test-Path -LiteralPath (Join-Path $TargetDir ".git"))) {
+        throw "Atualizacao exige uma pasta clonada com Git: $TargetDir"
+    }
+    & git -C $TargetDir pull --ff-only origin $Branch
+    if ($LASTEXITCODE -ne 0) { throw "Falha no git pull. Resolva as alteracoes locais antes de atualizar." }
+} elseif ($runningInsideRepo) {
     Ensure-GitIfNeeded -Required $false | Out-Null
     Write-Ok "Usando a pasta ja enviada para a VPS: $TargetDir"
 } else {
@@ -297,9 +306,9 @@ if ($runningInsideRepo) {
 Set-Location -LiteralPath $TargetDir -ErrorAction Stop
 
 Write-Step "4/5 Instalando dependencias do projeto (npm)..."
-& npm install --omit=dev
+& npm ci --omit=dev
 if ($LASTEXITCODE -ne 0) {
-    throw "Falha ao executar 'npm install --omit=dev'."
+    throw "Falha ao executar 'npm ci --omit=dev'."
 }
 Write-Ok "Dependencias npm instaladas."
 
@@ -328,7 +337,7 @@ if ($OpenFirewall -and $isAdmin) {
     Write-Ok "Porta 3000 liberada no Firewall."
 }
 
-if ($isAdmin) {
+if ($isAdmin -and -not $Update) {
     try {
         $taskName = "VenoyBot-PM2-Autostart"
         $pm2CmdObj = Get-Command pm2.cmd -ErrorAction SilentlyContinue
@@ -363,6 +372,7 @@ if (-not $NoStart) {
     }
 
     & pm2 save | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Falha ao salvar a lista do PM2." }
     Write-Ok "VenoyBot rodando em segundo plano via PM2!"
 }
 
@@ -380,6 +390,6 @@ Write-Host "  pm2 logs venoy-bot      -> Ver logs e escanear o QR Code"
 Write-Host "  pm2 status              -> Ver status do bot"
 Write-Host "  pm2 restart venoy-bot   -> Reiniciar o bot"
 Write-Host "  pm2 stop venoy-bot      -> Parar o bot"
-Write-Host "  .\update.ps1            -> Atualizar via Git e reiniciar"
+Write-Host "  .\install.ps1 -Update   -> Atualizar via Git e reiniciar"
 Write-Host ""
 Write-Host "Na primeira execucao, rode 'pm2 logs venoy-bot' para escanear o QR Code do WhatsApp." -ForegroundColor Yellow
