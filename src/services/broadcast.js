@@ -54,15 +54,10 @@ function scanHistoricalChatsFromAuth() {
           const match = file.match(/sender-key-([0-9]+(-[0-9]+)?@g\.us)/);
           if (match && match[1]) groups.add(match[1]);
         }
-        if (file.startsWith("session-") && !file.includes("memory")) {
-          const rawId = file.replace("session-", "").split("_")[0];
-          if (rawId && !rawId.includes("@")) {
-            if (rawId.startsWith("55") || rawId.length >= 10) {
-              users.add(`${rawId}@s.whatsapp.net`);
-            } else {
-              users.add(`${rawId}@lid`);
-            }
-          }
+        const session = file.match(/^session-(\d+)(?:_(0|1|128|129))?\.\d+\.json$/);
+        if (session) {
+          const [, id, domain = "0"] = session;
+          users.add(`${id}@${domain === "1" || domain === "129" ? "lid" : "s.whatsapp.net"}`);
         }
       }
     }

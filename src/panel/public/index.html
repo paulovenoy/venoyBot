@@ -1542,7 +1542,7 @@
       </div>
       <div class="table-container" style="overflow-x: auto;">
         <table class="data-table">
-          <thead><tr><th>Conversa</th><th>Tipo</th><th>Bot</th><th>Ação</th></tr></thead>
+          <thead><tr><th>Conversa</th><th>Telefone / ID</th><th>Tipo</th><th>Bot</th><th>Ação</th></tr></thead>
           <tbody id="botChatRows"></tbody>
         </table>
         <p id="botChatStatus" class="empty-state" role="status" hidden></p>
@@ -2649,12 +2649,19 @@
         (phoneQuery && chat.phone?.replace(/\D/g, "").includes(phoneQuery))
       );
       document.getElementById("botChatRows").innerHTML = rows.map((chat) => {
-        const detail = chat.phone || chat.id;
+        const initials = chat.name === "Contato sem nome" ? "?" : chat.name.slice(0, 2).toUpperCase();
         return `
           <tr>
-            <td>${escapeHtml(chat.name)}
-              ${detail === chat.name ? "" : `<div class="group-jid">${escapeHtml(detail)}</div>`}
+            <td>
+              <div class="user-cell-flex">
+                <div class="user-avatar-sm">
+                  <span>${escapeHtml(initials)}</span>
+                  ${chat.avatarUrl ? `<img src="${escapeHtml(chat.avatarUrl)}" alt="" loading="lazy" onerror="this.remove()" />` : ""}
+                </div>
+                <strong>${escapeHtml(chat.name)}</strong>
+              </div>
             </td>
+            <td><code>${escapeHtml(chat.phone || chat.id)}</code></td>
             <td>${chat.isGroup ? "Grupo" : "Contato"}</td>
             <td>${chat.isActive ? "Ativo" : "Desativado"}</td>
             <td>${botChatActivationButton(chat)}</td>

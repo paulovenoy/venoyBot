@@ -8,6 +8,7 @@ import { test } from "node:test";
 import { onGroupParticipantsUpdate } from "../middlewares/onGroupParticipantsUpdate.js";
 import { onMessagesUpsert } from "../middlewares/onMesssagesUpsert.js";
 import { getLiveSessionMessages, handleApiRequest, recordLiveMessage, setActiveSocket } from "../panel/api.js";
+import { addVipUser, removeVipUser } from "../services/access-control.js";
 import { bindSocietyContacts, getSavedContactDirectory, isSocietySender } from "../services/society-contacts.js";
 import { deactivateGroup, isActiveGroup, setBotChatActive } from "../utils/database.js";
 
@@ -17,24 +18,44 @@ test("painel controla a ativação de grupos novos e contatos individuais", asyn
   const lid = "987654321234567@lid";
   const directoryLid = "987654321234568@lid";
   const directoryPhone = "5511987654322@s.whatsapp.net";
+  const memberLid = "987654321234569@lid";
+  const memberPhone = "5511987654323@s.whatsapp.net";
+  const vipLid = "987654321234570@lid";
+  const vipPhone = "5511987654324@s.whatsapp.net";
+  const avatar = "https://example.com/whatsapp-photo.jpg";
   const sent = [];
   const socket = {
     ev: new EventEmitter(),
     user: { id: "5511000000000:1@s.whatsapp.net" },
-    groupFetchAllParticipating: async () => ({ [groupId]: { subject: "Grupo novo" } }),
+    groupFetchAllParticipating: async () => ({
+      [groupId]: { subject: "Grupo novo", participants: [{ id: memberLid, phoneNumber: memberPhone }] },
+    }),
+    profilePictureUrl: async (id) => id === memberLid ? avatar : undefined,
+    signalRepository: {
+      lidMapping: {
+        getPNsForLIDs: async (lids) => lids.includes(vipLid)
+          ? [{ lid: vipLid, pn: vipPhone.replace("@", ":0@") }]
+          : [],
+      },
+    },
     sendMessage: async (...args) => sent.push(args),
   };
   deactivateGroup(groupId);
   setBotChatActive(phoneId, true, lid);
   t.after(() => setBotChatActive(directoryPhone, true, directoryLid));
+  addVipUser(vipPhone, "privado", "Nome dos Assinantes");
+  t.after(() => removeVipUser(vipPhone));
   const folder = mkdtempSync(path.join(tmpdir(), "venoy-panel-"));
   t.after(() => rmSync(folder, { recursive: true, force: true }));
   bindSocietyContacts(socket, folder);
   socket.ev.emit("contacts.upsert", [{ id: directoryPhone, lid: directoryLid, name: "João da Agenda" }]);
+  socket.ev.emit("contacts.update", [{ id: memberLid, notify: "Perfil do grupo" }]);
   setActiveSocket(socket);
   recordLiveMessage({ remoteJid: lid, remoteJidAlt: phoneId, pushName: "Contato", text: "Oi" });
   recordLiveMessage({ remoteJid: lid, fromMe: true, text: "Olá" });
   recordLiveMessage({ remoteJid: directoryLid, pushName: "Nome de perfil", text: "Oi" });
+  recordLiveMessage({ remoteJid: memberLid, fromMe: true, text: "Mensagem enviada" });
+  recordLiveMessage({ remoteJid: vipLid, fromMe: true, text: "Mensagem enviada" });
 
   const server = createServer((req, res) => {
     void handleApiRequest(req, res, new URL(req.url, "http://localhost"));
@@ -67,6 +88,15 @@ test("painel controla a ativação de grupos novos e contatos individuais", asyn
   assert.equal(contacts.find((chat) => chat.id === directoryLid).name, "João da Agenda");
   assert.equal(contacts.find((chat) => chat.id === directoryLid).phone, "+55 (11) 98765-4322");
   assert.equal(contacts.filter((chat) => chat.phone === "+55 (11) 98765-4322").length, 1);
+  const member = contacts.find((chat) => chat.id === memberLid);
+  assert.equal(member.name, "Perfil do grupo");
+  assert.equal(member.phone, "+55 (11) 98765-4323");
+  const picture = await fetch(new URL(member.avatarUrl, url), { redirect: "manual" });
+  assert.equal(picture.status, 302);
+  assert.equal(picture.headers.get("location"), avatar);
+  const vip = contacts.find((chat) => chat.id === vipLid);
+  assert.equal(vip.name, "Nome dos Assinantes");
+  assert.equal(vip.phone, "+55 (11) 98765-4324");
   assert.equal((await (await update(directoryLid, false)).json()).active, false);
   assert.equal((await (await update(directoryPhone, true)).json()).active, true);
   await receive(groupId, "/on", { participant: phoneId });

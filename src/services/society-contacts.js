@@ -31,8 +31,8 @@ function writeContactCache(filename, entries) {
 }
 
 export function shouldSyncContactHistory({ syncType }) {
-  const { INITIAL_BOOTSTRAP, RECENT } = proto.HistorySync.HistorySyncType;
-  return syncType === INITIAL_BOOTSTRAP || syncType === RECENT;
+  const { INITIAL_BOOTSTRAP, RECENT, PUSH_NAME } = proto.HistorySync.HistorySyncType;
+  return [INITIAL_BOOTSTRAP, RECENT, PUSH_NAME].includes(syncType);
 }
 
 function contactId(value) {
@@ -65,15 +65,20 @@ export function bindSocietyContacts(socket, sessionFolder, keys) {
       }
       const hasSavedName = Object.hasOwn(contact, "name") && (!isHistory || !!contact.name);
       const savedName = typeof contact.name === "string" ? contact.name.trim() : "";
+      const observedName = contact.notify || contact.verifiedName || contact.username;
       for (const id of ids) {
         const previous = directory.get(id);
         const alternateDomain = id.endsWith("@lid") ? "@s.whatsapp.net" : "@lid";
         const alternateId = [...ids].find((alias) => alias.endsWith(alternateDomain)) || previous?.alternateId;
         const name = hasSavedName ? savedName : previous?.name;
-        if ((name || alternateId) && (name !== previous?.name || alternateId !== previous?.alternateId)) {
-          directory.set(id, { name, alternateId });
+        const profileName = typeof observedName === "string" && observedName.trim()
+          ? observedName.trim()
+          : previous?.profileName;
+        if ((name || profileName || alternateId) &&
+            (name !== previous?.name || profileName !== previous?.profileName || alternateId !== previous?.alternateId)) {
+          directory.set(id, { name, profileName, alternateId });
           directoryChanged = true;
-        } else if (!name && !alternateId && directory.delete(id)) {
+        } else if (!name && !profileName && !alternateId && directory.delete(id)) {
           directoryChanged = true;
         }
       }

@@ -122,6 +122,16 @@ import {
 
 let activeSocketRef = null;
 let currentQrCode = null;
+const chatAliasesBySocket = new WeakMap();
+
+function linkChatContactIds(aliases, firstId, secondId) {
+  const first = normalizeBotChatId(firstId);
+  const second = normalizeBotChatId(secondId);
+  if (!first || !second || first.endsWith("@g.us") || second.endsWith("@g.us")) return;
+  if (first.endsWith("@lid") === second.endsWith("@lid")) return;
+  aliases.set(first, second);
+  aliases.set(second, first);
+}
 
 // Buffer de mensagens ao vivo para visualização estilo WhatsApp Web no Painel
 const liveSessionMessages = [
@@ -378,14 +388,23 @@ export async function handleApiRequest(req, res, url) {
       }
 
       const chatsList = [];
+      const aliases = new Map();
+      const participantNames = new Map();
 
       // Inclui todos os grupos da sessão, mesmo sem ativação.
       for (const [gid, gdata] of Object.entries(rawGroups)) {
         if (!gid.endsWith("@g.us")) continue;
+        for (const participant of gdata.participants || []) {
+          const id = normalizeBotChatId(participant.id);
+          linkChatContactIds(aliases, id, participant.phoneNumber || participant.lid);
+          const name = participant.notify || participant.verifiedName || participant.username;
+          if (id && typeof name === "string" && name.trim()) participantNames.set(id, name.trim());
+        }
         const recentMsg = liveSessionMessages.filter((m) => m.remoteJid === gid).slice(-1)[0];
         chatsList.push({
           id: gid,
           name: gdata.subject || "Grupo Sem Nome",
+          avatarUrl: `/api/avatar?jid=${encodeURIComponent(gid)}`,
           isGroup: true,
           isActive: isActiveGroup(gid),
           isOfficial: isOfficialGroup(gid, gdata.subject),
@@ -417,14 +436,15 @@ export async function handleApiRequest(req, res, url) {
 
       const directory = getSavedContactDirectory(socket);
       const recentContacts = new Map();
-      const recentAliases = new Map();
       const profileNames = new Map();
+      for (const [id, contact] of directory) {
+        linkChatContactIds(aliases, id, contact.alternateId);
+      }
       for (const message of liveSessionMessages) {
         const id = normalizeBotChatId(message.remoteJid);
-        const contactIds = getBotContactIds(id, message.remoteJidAlt || directory.get(id)?.alternateId);
+        const contactIds = getBotContactIds(id, message.remoteJidAlt || aliases.get(id));
         for (const contactId of contactIds) {
-          const alias = contactIds.find((candidate) => candidate.endsWith("@lid") !== contactId.endsWith("@lid"));
-          if (alias) recentAliases.set(contactId, alias);
+          linkChatContactIds(aliases, id, contactId);
           recentContacts.set(contactId, message);
           if (!message.fromMe && message.profileName) profileNames.set(contactId, message.profileName);
         }
@@ -435,24 +455,41 @@ export async function handleApiRequest(req, res, url) {
         ...getKnownChats().users,
         ...Object.keys(getBotChatOverrides()),
       ]);
+      const unresolvedLids = [...knownContacts].filter((id) => id.endsWith("@lid") && !aliases.has(id));
+      const mapping = socket?.signalRepository?.lidMapping;
+      if (unresolvedLids.length && typeof mapping?.getPNsForLIDs === "function") {
+        try {
+          const pairs = await mapping.getPNsForLIDs(unresolvedLids);
+          for (const { lid, pn } of pairs || []) linkChatContactIds(aliases, lid, pn);
+        } catch {}
+      }
+      if (socket) chatAliasesBySocket.set(socket, aliases);
+
+      const { users: vipUsers } = await getEnrichedVipData();
+      const vipNames = new Map(vipUsers.filter((user) => user.name).map((user) => [onlyNumbers(user.id), user.name]));
       const listedContacts = new Set();
       for (const candidate of knownContacts) {
         const recent = recentContacts.get(candidate);
-        const alternateId = directory.get(candidate)?.alternateId || recentAliases.get(candidate);
-        const [id, ...aliases] = getBotContactIds(candidate, alternateId);
-        if (!id || listedContacts.has(id) || aliases.some((alias) => listedContacts.has(alias))) continue;
-        const ids = [id, ...aliases];
+        const alternateId = aliases.get(candidate);
+        const ids = getBotContactIds(candidate, alternateId);
+        const [id] = ids;
+        if (!id || ids.some((contactId) => listedContacts.has(contactId))) continue;
         for (const contactId of ids) listedContacts.add(contactId);
+        for (const contactId of ids) linkChatContactIds(aliases, id, contactId);
         const phoneId = ids.find((contactId) => contactId.endsWith("@s.whatsapp.net"));
         const phone = phoneId ? formatPhoneNumber(phoneId.split("@")[0]) : "";
         const savedName = ids.map((contactId) => directory.get(contactId)?.name).find(Boolean);
-        const profileName = ids.map((contactId) => profileNames.get(contactId)).find(Boolean);
+        const profileName = ids.map((contactId) =>
+          profileNames.get(contactId) || directory.get(contactId)?.profileName || participantNames.get(contactId)
+        ).find(Boolean);
+        const vipName = ids.map((contactId) => vipNames.get(onlyNumbers(contactId))).find(Boolean);
         chatsList.push({
           id,
-          name: savedName || profileName || phone || "Contato sem nome",
+          name: savedName || vipName || profileName || phone || "Contato sem nome",
           phone,
+          avatarUrl: `/api/avatar?jid=${encodeURIComponent(phoneId || id)}`,
           isGroup: false,
-          isActive: isBotChatActive(id, aliases[0]),
+          isActive: isBotChatActive(id, alternateId),
           isOfficial: false,
           isVip: false,
           size: 2,
@@ -481,7 +518,8 @@ export async function handleApiRequest(req, res, url) {
       }
 
       const socket = getActiveSocket();
-      let alternateId = getSavedContactDirectory(socket).get(chatId)?.alternateId;
+      let alternateId = chatAliasesBySocket.get(socket)?.get(chatId) ||
+        getSavedContactDirectory(socket).get(chatId)?.alternateId;
       if (!chatId.endsWith("@g.us")) {
         const recent = liveSessionMessages.findLast((message) =>
           (normalizeBotChatId(message.remoteJid) === chatId && normalizeBotChatId(message.remoteJidAlt)) ||
@@ -1779,15 +1817,24 @@ export async function handleApiRequest(req, res, url) {
       const socket = getActiveSocket();
       let picUrl = null;
       if (socket && typeof socket.profilePictureUrl === "function") {
-        try {
-          picUrl = await Promise.race([
-            socket.profilePictureUrl(targetJid, "image").catch(() => null),
-            new Promise((resolve) => setTimeout(() => resolve(null), 2500)),
-          ]);
-        } catch {}
+        const alternateId = chatAliasesBySocket.get(socket)?.get(targetJid);
+        for (const jid of [targetJid, alternateId].filter(Boolean)) {
+          let timeout;
+          try {
+            picUrl = await Promise.race([
+              socket.profilePictureUrl(jid, "image", 2500),
+              new Promise((resolve) => { timeout = setTimeout(() => resolve(null), 2500); }),
+            ]);
+            if (picUrl) break;
+          } catch {
+            // A foto pode estar disponível pelo outro identificador da conversa.
+          } finally {
+            clearTimeout(timeout);
+          }
+        }
+        cache.set(targetJid, { url: picUrl || null, at: Date.now() });
       }
 
-      cache.set(targetJid, { url: picUrl || null, at: Date.now() });
       if (picUrl) {
         res.writeHead(302, { Location: picUrl, "Cache-Control": "public, max-age=600" });
         res.end();
