@@ -144,14 +144,14 @@ export default {
     const isGroup = remoteJid && remoteJid.endsWith("@g.us");
     if (!isGroup) {
       const isOwner = fromMe || isBotOwner({ userLid, userAlt, userPhone, fromMe });
-      const isVip = isVipUser(userLid, userAlt || userPhone) || isVipUser(remoteJid);
+      const isVip = isVipUser(userLid, userAlt) || isVipUser(userPhone) || isVipUser(remoteJid);
       if (!isOwner && !isVip) {
         if (typeof sendReply === "function") {
           await sendReply(
             `🔒 *ACESSO EXCLUSIVO — VENOY BOT* 🔒\n\n` +
             `A criação de figurinhas com som no Privado (PV) é *exclusiva para assinantes VIP*.\n\n` +
             `🌐 *Compre pelo site oficial:* https://venoystickers.netlify.app/\n` +
-            `⚡ *Ou pague via PIX na hora:* Envie */vip 1* para gerar o código Pix Copia e Cola instantâneo (R$ 7,99)!`
+            `⚡ *Ou pague via PIX na hora:* Envie */vip 1* para gerar o código Pix Copia e Cola instantâneo (R$ 6,99)!`
           );
         }
         return;

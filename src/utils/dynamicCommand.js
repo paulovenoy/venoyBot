@@ -30,6 +30,7 @@ import {
   getVipPlansCatalog,
   isFreeGroupCommand,
   isNightAllowedCommand,
+  isPrivateBotChat,
   isNightRestrictionActive,
   isStickerOrMediaCommand,
   isVipGroup,
@@ -76,6 +77,7 @@ import {
   isTestEnvironment,
   isUserExempt,
 } from "../services/command-queue.js";
+import { handleGroupFundraiser, isGroupFundraiserCommand } from "../services/group-fundraiser.js";
 import { getBotBootTimestamp } from "../middlewares/onMesssagesUpsert.js";
 
 /**
@@ -126,7 +128,13 @@ export async function dynamicCommand(paramsHandler, startProcess) {
     return;
   }
 
-  const isGroupChat = remoteJid && remoteJid.endsWith("@g.us");
+  const isGroupChat = remoteJid?.endsWith("@g.us");
+  if (isGroupChat && isGroupFundraiserCommand(paramsHandler)) {
+    await handleGroupFundraiser(paramsHandler);
+    return;
+  }
+  if (isGroupChat ? !isVipGroup(remoteJid) : !isPrivateBotChat(remoteJid)) return;
+
   const chatIsActive = () => isBotChatActive(remoteJid, webMessage?.key?.remoteJidAlt || userPhone);
   if (!chatIsActive()) {
     if (
@@ -146,24 +154,12 @@ export async function dynamicCommand(paramsHandler, startProcess) {
     isBotOwner({ userLid: remoteJid });
 
   // 🔒 Controle de Acesso no Privado (PV):
-  // Comandos liberados no privado apenas para VIPs e Dono (ou chat exclusivo configurado no ONLY_CHAT_ID).
+  // Comandos no privado exigem VIP ou acesso de dono.
   // Se quem não for VIP tentar usar um comando, demonstra a tabela de planos VIP.
   // Se for apenas conversa avulsa sem comando, não responde para manter o PV limpo e sem flood.
   if (!isGroupChat) {
-    const isOnlyChatActive = !!onlyChat && matchesOnlyChat(remoteJid, onlyChat);
-    const isVip =
-      isVipUser(userLid, userAlt || userPhone) ||
-      isVipUser(remoteJid) ||
-      isVipUser(paramsHandler.userPhone) ||
-      isVipUser(paramsHandler.userAlt);
-
-    let isAdminGroup = false;
-    try {
-      const adminGroups = await getAdminGroupsForUser({ userLid, remoteJid, socket });
-      isAdminGroup = adminGroups && adminGroups.length > 0;
-    } catch {}
-
-    const isAllowedPrivate = isOwner || isVip || isAdminGroup || isOnlyChatActive;
+    const isAllowedPrivate =
+      isOwner || isVipUser(userLid, userAlt) || isVipUser(userPhone) || isVipUser(remoteJid);
 
     if (!isAllowedPrivate) {
       const trimmed = (fullMessage || "").trim().toLowerCase();
@@ -176,23 +172,9 @@ export async function dynamicCommand(paramsHandler, startProcess) {
         /^[/.!#=]*(vip|pix|plano|planos|comprar)\b/i.test(trimmed);
 
       if (!isVipBuyingFlow) {
-        await sendReply(
-          `🔒 *ACESSO EXCLUSIVO — VENOY BOT* 🔒\n\n` +
-          `Olá, *${paramsHandler.pushName || "amigo(a)"}*! 👋\n` +
-          `A criação de figurinhas (inclusive com som) e comandos no Privado (PV) é *exclusiva para assinantes VIP*.\n\n` +
-          `Para liberar seu acesso vitalício agora mesmo, você tem *duas opções simples*:\n\n` +
-          `🌐 *1. COMPRAR PELO SITE OFICIAL:* (Cartão ou PIX)\n` +
-          `👉 https://venoystickers.netlify.app/\n\n` +
-          `⚡ *2. PAGAR VIA PIX GERADO AQUI NA HORA:*\n` +
-          `Escolha seu plano e responda apenas o número desejado:\n\n` +
-          `🌟 *1* — VIP Privado Vitalício (*R$ 7,99*)\n` +
-          `   └ Acesso ilimitado no PV, figurinhas sem limites, /som e /voz.\n\n` +
-          `✨ *2* — VIP Privado + Grupo Oficial + Benefícios (*R$ 13,99*)\n` +
-          `   └ Tudo do VIP Privado + Grupo Oficial + downloads (/play, /yt-mp4, /yt-mp3).\n\n` +
-          `🏰 *3* — VIP Bot no seu Grupo (*R$ 17,99*)\n` +
-          `   └ Tudo do VIP Privado + bot no seu grupo + IA de figurinha (/ia-sticker)!\n\n` +
-          `💬 *Responda com 1, 2 ou 3 para gerar o QR Code e código Pix Copia e Cola na hora!*`
-        );
+        if (shouldSendVipMessage(remoteJid)) {
+          await sendReply(getVipPlansCatalog(paramsHandler.pushName));
+        }
         return;
       }
     }
@@ -430,8 +412,12 @@ export async function dynamicCommand(paramsHandler, startProcess) {
   ].includes((commandName || "").toLowerCase());
   const isQuickPlanSelection =
     !remoteJid.endsWith("@g.us") &&
-    ["1", "2", "3", "4"].includes((fullMessage || "").trim());
+    ["1", "2", "3"].includes((fullMessage || "").trim());
 
+  if (isGroupChat && isVipCommand) {
+    await sendReply("Envie /vip no privado para comprar seu VIP ou /vakinha aqui para dividir o VIP do grupo.");
+    return;
+  }
   if (isVipCommand || isQuickPlanSelection) {
     const vipImport = await findCommandImport("vip");
     if (vipImport?.command?.handle) {
@@ -452,12 +438,6 @@ export async function dynamicCommand(paramsHandler, startProcess) {
     fromMe,
     socket,
   });
-
-  // Se o modo restrito/privado estiver ativo para este chat, libera acesso 100% para testes
-  const isOnlyChatActive = !!onlyChat && matchesOnlyChat(remoteJid, onlyChat);
-  if (isOnlyChatActive) {
-    access.allowed = true;
-  }
 
   // Se o acesso não estiver liberado (ex: não-VIP no PV tentando comando), exibe botão direto pro VIP 1 + planos
   if (!access.allowed) {
@@ -770,7 +750,7 @@ export async function dynamicCommand(paramsHandler, startProcess) {
         );
       }
 
-      if (!isUserExempt(userLid, userAlt) && !isTestEnvironment()) {
+      if (!access.isVip && !isUserExempt(userLid, userAlt) && !isTestEnvironment()) {
         await applyHumanizedDelay(socket, remoteJid);
       }
 

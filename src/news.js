@@ -15,19 +15,15 @@ import pkg from "../package.json" with { type: "json" };
 import { BOT_NAME, DATABASE_DIR, OFFICIAL_GROUP_LINK, PREFIX } from "./config.js";
 import { getPrefix } from "./utils/database.js";
 import { infoLog, warningLog } from "./utils/logger.js";
-import { isBroadcasting, runBroadcast } from "./services/broadcast.js";
+import { getDefaultAnnouncementMessage, isBroadcasting, runBroadcast } from "./services/broadcast.js";
 
 export const BOT_NEWS = {
   version: pkg.version,
-  date: "06/12/2026",
-  headline: "Especial de Natal 2.0: /natal, /natal-mensagem e /natal-perfil!",
+  date: "17/12/2026",
+  headline: "VIP Privado e vaquinha de figurinhas para grupos",
   items: [
-    "🎅 `/natal` — coloca gorro de Natal realista na sua foto (detecção de rosto aprimorada)",
-    "🎄 `/natal-mensagem` — gorro + mensagem de *Feliz Natal!* + selo `@venoystudio`",
-    "🖼️ `/natal-perfil` — moldura circular natalina pronta para foto de perfil (WhatsApp/Instagram)",
-    "🔄 `/atualizar` — atualiza o bot direto da VPS pelo WhatsApp (exclusivo do dono)",
-    "🧭 *Menu por Botões:* toque direto nas categorias em `/menu`",
-    "💎 *Planos VIP interativos (`/vip`):* escolha entre 4 planos",
+    "💎 VIP Privado vitalício por R$ 6,99 com figurinhas e figurinhas com áudio",
+    "👥 VIP Grupo por R$ 29,90, com opção de dividir por PIX pelo comando `/vakinha`",
   ],
 };
 
@@ -123,47 +119,48 @@ export async function announceNewsOnce(socket) {
 
 let releaseBroadcastScheduled = false;
 
-/**
- * Dispara uma única vez por versão o comunicado de novidade para todos os
- * grupos e usuários conhecidos (com proteção anti-ban do serviço de broadcast).
- */
+/** Envia a atualização aos grupos participantes e retoma pendências ao reconectar. */
 export async function announceReleaseBroadcastOnce(socket) {
-  if (!socket || typeof socket.sendMessage !== "function") return;
-  if (releaseBroadcastScheduled || isBroadcasting()) return;
+  if (typeof socket?.groupFetchAllParticipating !== "function") return;
+  if (releaseBroadcastScheduled) return;
 
   const marker = readJsonMarker(RELEASE_BROADCAST_MARKER);
-  if (marker.version === BOT_NEWS.version) return;
-
+  if (marker.version === BOT_NEWS.version && marker.status === "completed") return;
+  const sentGroups = new Set(marker.version === BOT_NEWS.version ? marker.sentGroups || [] : []);
   releaseBroadcastScheduled = true;
-
-  // Marca imediatamente antes do disparo para evitar duplicidade em reconexões rápidas.
-  writeJsonMarker(RELEASE_BROADCAST_MARKER, {
-    version: BOT_NEWS.version,
-    startedAt: new Date().toISOString(),
-    status: "scheduled",
-  });
 
   setTimeout(async () => {
     try {
-      const customText = buildChristmasAnnouncementMessage(PREFIX);
-      infoLog(`[NOVIDADES] Iniciando anúncio geral da v${BOT_NEWS.version} para grupos e usuários...`);
+      if (isBroadcasting()) return;
       const result = await runBroadcast({
         socket,
-        targetType: "todos",
-        customText,
+        targetType: "grupos",
+        customText: getDefaultAnnouncementMessage(),
+        participatingGroupsOnly: true,
+        skipGroupIds: sentGroups,
+        onDelivered(jid) {
+          sentGroups.add(jid);
+          writeJsonMarker(RELEASE_BROADCAST_MARKER, {
+            version: BOT_NEWS.version,
+            status: "partial",
+            sentGroups: [...sentGroups],
+          });
+        },
       });
 
-      writeJsonMarker(RELEASE_BROADCAST_MARKER, {
-        version: BOT_NEWS.version,
-        finishedAt: new Date().toISOString(),
-        status: "completed",
-        ...result,
-      });
-      infoLog(
-        `[NOVIDADES] Anúncio geral v${BOT_NEWS.version} finalizado: ${result.success}/${result.total} enviados.`
-      );
+      if (result.success === result.total && sentGroups.size > 0) {
+        writeJsonMarker(RELEASE_BROADCAST_MARKER, {
+          version: BOT_NEWS.version,
+          status: "completed",
+          finishedAt: new Date().toISOString(),
+          sentGroups: [...sentGroups],
+        });
+      }
+      infoLog(`[NOVIDADES] Aviso aos grupos concluído: ${result.success}/${result.total} enviados nesta tentativa.`);
     } catch (err) {
-      warningLog(`[NOVIDADES] Erro no anúncio geral v${BOT_NEWS.version}: ${err.message}`);
+      warningLog(`[NOVIDADES] Erro ao enviar o aviso aos grupos: ${err.message}`);
+    } finally {
+      releaseBroadcastScheduled = false;
     }
   }, 15_000);
 }

@@ -62,7 +62,7 @@ const CATEGORY_COMMANDS = {
     ["sacar", "Sacar do banco para a carteira"],
     ["rank", "Ranking dos mais ricos do grupo"],
     ["loja", "Títulos, cofres e badges"],
-    ["vip", "Planos VIP (PV, Grupos e Servidor) via PIX"],
+    ["vip", "Planos VIP para o privado e para grupos via PIX"],
   ],
   jogos: [
     ["ppt", "Jokenpô contra o bot"],

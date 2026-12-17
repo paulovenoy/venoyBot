@@ -19,12 +19,9 @@ async function runBroadcastTests() {
 
   // 1. Mensagem oficial padrão
   const msg = getDefaultAnnouncementMessage();
-  assert.ok(msg.includes("limitar a sobrecarga dos servidores"), "Deve explicar limite de servidores");
-  assert.ok(msg.includes("valor simbólico"), "Deve mencionar valor simbólico");
-  assert.ok(msg.includes("R$ 7,99") && msg.includes("R$ 17,99"), "Deve listar os valores dos planos");
-  assert.ok(msg.includes("até 20 amigos"), "Deve conter a campanha de indicação de 20 amigos");
-  assert.ok(msg.includes("vitalício de graça"), "Deve mencionar plano vitalício gratuito");
-  assert.ok(msg.includes("chat.whatsapp.com/L9dzJSUeNW51DaNGFoFC5I"), "Deve conter o link do grupo oficial");
+  assert.ok(msg.includes("R$ 6,99") && msg.includes("R$ 29,90"), "Deve listar os valores dos planos");
+  assert.match(msg, /\/vakinha/);
+  assert.doesNotMatch(msg, /venoy\s*store/i);
   console.log("✅ 1. Mensagem padrão do comunicado validada com todos os requisitos.");
 
   // 2. Registro do comando owner 'aviso'

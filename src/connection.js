@@ -25,7 +25,7 @@ import pino from "pino";
 import qrcode from "qrcode-terminal";
 import { PREFIX, TEMP_DIR, WAWEB_VERSION } from "./config.js";
 import { load } from "./loader.js";
-import { announceNewsOnce, announceReleaseBroadcastOnce } from "./news.js";
+import { announceReleaseBroadcastOnce } from "./news.js";
 import { startFlashPromoScheduler } from "./services/flash-promo.js";
 import { bindSocietyContacts, shouldSyncContactHistory, syncSocietyContacts } from "./services/society-contacts.js";
 import { setActiveSocket, setLatestQr } from "./panel/api.js";
@@ -476,9 +476,7 @@ O prefixo padrão definido no config.js é ${PREFIX}`,
       );
       badMacHandler.resetErrorCount();
 
-      // Anuncia o changelog da versão uma única vez nos grupos oficiais,
-      // dispara o comunicado geral da novidade e inicia o agendador da promoção.
-      announceNewsOnce(socket).catch(() => {});
+      // Envia o comunicado de atualização aos grupos participantes.
       announceReleaseBroadcastOnce(socket).catch(() => {});
       startFlashPromoScheduler(socket);
     } else if (connection === "connecting") {

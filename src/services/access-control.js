@@ -8,9 +8,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { DATABASE_DIR, NIGHT_MODE_ENABLED, NIGHT_MODE_END_HOUR, NIGHT_MODE_START_HOUR, OWNER_LID, PREFIX } from "../config.js";
 import { isBotOwner } from "../middlewares/index.js";
+import { activateGroup } from "../utils/database.js";
 import { formatCommand, onlyNumbers } from "../utils/index.js";
 import { errorLog, infoLog, successLog } from "../utils/logger.js";
-import { getAdminGroupsForUser } from "./group-admin-bridge.js";
+import { getDefaultAnnouncementMessage } from "./broadcast.js";
 import { formatBrl, getEffectivePlan1Amount, isFlashPromoActive } from "./flash-promo.js";
 
 export const OFFICIAL_GROUP_INVITE_CODE = "L9dzJSUeNW51DaNGFoFC5I";
@@ -417,6 +418,7 @@ export function isExecutiveOrHigherVip(userIdOrNumber, altId = null) {
       tLower.includes("executivo") ||
       tLower.includes("supremo") ||
       tLower.includes("venoy") ||
+      tLower.includes("29,90") ||
       tLower.includes("17,99") ||
       tLower.includes("14,99") ||
       tLower.includes("24,99")
@@ -429,19 +431,20 @@ export function isExecutiveOrHigherVip(userIdOrNumber, altId = null) {
 
 /**
  * Converte o texto do plano em nível numérico:
- * 0 = Grupo Oficial (sem plano pago) · 1 = Privado 7,99 · 2 = Premium 13,99
- * 3 = Executive 17,99 · 4 = Venoy Supremo 24,99
+ * 0 = Grupo Oficial (sem plano pago) · 1 = Privado 6,99 · 2 = Premium 13,99
+ * 3 = Executive 29,90 · 4 = Venoy Supremo 24,99
  */
 export function tierLevelFromText(tier) {
   const t = String(tier || "").toLowerCase();
   if (!t) return 0;
   if (t.includes("supremo") || t.includes("24,99")) return 4;
-  if (t.includes("executive") || t.includes("executivo") || t.includes("17,99")) return 3;
+  if (t.includes("executive") || t.includes("executivo") || (t.includes("29,90") || t.includes("17,99"))) return 3;
   if (t.includes("premium") || t.includes("13,99")) return 2;
   if (
     t.includes("instant") ||
     t.includes("vital") ||
     t.includes("privado") ||
+    t.includes("6,99") ||
     t.includes("7,99") ||
     t.includes("pessoal")
   ) {
@@ -480,7 +483,7 @@ export function getVipTierLevel(userIdOrNumber, altId = null) {
 
 /**
  * Nível do grupo VIP. Todo grupo registrado no plano "bot no grupo" vale no
- * mínimo nível 3 (plano de R$ 17,99).
+ * mínimo nível 3 (plano de R$ 29,90).
  */
 export function getVipGroupTierLevel(groupId) {
   if (!groupId || !groupId.endsWith("@g.us")) return 0;
@@ -559,18 +562,18 @@ export const HEAVY_COMMAND_REQUIREMENTS = {
   "youtube-video": 2,
   mp4: 2,
   "to-mp3": 2,
-  "to-video": 2,
+  "to-video": 1,
 
-  // 🎨 IA de figurinha — plano 3 (ou grupo VIP)
-  "ia-sticker": 3,
-  "ia-fig": 3,
+  // 🎨 IA de figurinha — plano 1
+  "ia-sticker": 1,
+  "ia-fig": 1,
 };
 
 export const PLAN_LABEL_BY_LEVEL = {
   0: "Sem plano pago (Grupo Oficial)",
-  1: "VIP Privado Vitalício (R$ 7,99)",
+  1: "VIP Privado Vitalício (R$ 6,99)",
   2: "VIP Premium (R$ 13,99)",
-  3: "VIP Executive (R$ 17,99)",
+  3: "VIP Executive (R$ 29,90)",
   4: "VIP Venoy Supremo (R$ 24,99)",
 };
 
@@ -655,13 +658,12 @@ Neste horário o bot opera apenas para *membros VIP*.
 👑 *Ative seu acesso VITALÍCIO agora:*
 • *VIP Privado Vitalício:* R$ ${plan1Price}${promoTag}
 • *VIP Premium (downloads):* R$ 13,99
-• *VIP Bot no seu Grupo:* R$ 17,99
-• *VIP Supremo + Servidor:* R$ 24,99
+• *VIP Bot no seu Grupo:* R$ 29,90
 
 💳 Envie *\/vip* para gerar o PIX na hora
 🌐 Ou acesse: https://venoystickers.netlify.app/
 
-⏰ O uso gratuito volta às *${endStr}*.`;
+👥 Nos grupos, use */vakinha* para dividir o VIP Grupo.`;
 }
 
 // Evita repetir a mesma mensagem de bloqueio a cada mensagem no mesmo chat.
@@ -1113,6 +1115,8 @@ export async function resolveAndRegisterGroupInvite({ socket, inviteCode, userLi
       }
     }
 
+    if (userLid) activateGroup(groupId);
+
     successLog(`Grupo VIP registrado com sucesso: ${groupSubject} [${groupId}]`);
 
     return {
@@ -1368,9 +1372,9 @@ A criação de figurinhas foi desativada neste grupo para economizar servidores 
 No Privado (PV) e no Grupo VIP Oficial a criação de figurinhas normais, animadas e com som (*\/som*) é *100% liberada e ilimitada* para assinantes VIP!
 
 💥 *PLANOS COM ATIVAÇÃO IMEDIATA:*
-• *VIP Privado Vitalício:* R$ 7,99 (Pagamento Único Vitalício!)
+• *VIP Privado Vitalício:* R$ 6,99 (Pagamento Único Vitalício!)
 • *VIP Privado + Grupo Oficial + Benefícios:* R$ 13,99
-• *VIP Bot no seu Grupo:* R$ 17,99
+• *VIP Bot no seu Grupo:* R$ 29,90
 
 💳 *COMO ASSINAR:*
 🌐 *Opção 1 — Pelo Site Oficial:* https://venoystickers.netlify.app/
@@ -1403,7 +1407,7 @@ export async function sendPrivateVipOfferWithPix({
     if (typeof sendReply === "function") {
       await sendReply(
         `💳 *Sua cobrança PIX do VIP Privado Vitalício já foi gerada acima!*\n\n` +
-          `Copie a chave *Pix Copia e Cola* enviada acima ou escaneie o QR Code para ativar seu acesso vitalício instantâneo (R$ 7,99).\n\n` +
+          `Copie a chave *Pix Copia e Cola* enviada acima ou escaneie o QR Code para ativar seu acesso vitalício instantâneo (R$ 6,99).\n\n` +
           `🌐 *Ou pague pelo site:* https://venoystickers.netlify.app/\n\n` +
           `👉 Caso precise gerar uma nova cobrança, envie */vip 1* ou */pix*.`
       );
@@ -1422,7 +1426,7 @@ export async function sendPrivateVipOfferWithPix({
     const effectiveAmount = getEffectivePlan1Amount();
     const effectiveLabel = formatBrl(effectiveAmount);
     const promoNote = isFlashPromoActive()
-      ? `🔥 *PROMOÇÃO RELÂMPAGO:* de ~R$ 7,99~ por *R$ ${effectiveLabel} (VITALÍCIO!)*`
+      ? `🔥 *PROMOÇÃO RELÂMPAGO:* de ~R$ 6,99~ por *R$ ${effectiveLabel} (VITALÍCIO!)*`
       : `🔥 *Valor único:* *R$ ${effectiveLabel}* _(Acesso VITALÍCIO, sem mensalidade)_`;
 
     const { createPixCharge } = await import("./payment-atenaspay.js");
@@ -1503,7 +1507,7 @@ ${promoNote}
     if (typeof sendReply === "function") {
       await sendReply(
         `💎 *VENOY BOT — ACESSO VITALÍCIO DE FIGURINHAS* 💎\n\n` +
-          `Olá *${pushName || "amigo(a)"}*! Devido ao enorme volume na *AtenasPay*, a liberação para criar figurinhas ilimitadas aqui no Privado (PV) está com valor promocional de apenas *R$ 7,99* (pagamento único vitalício)!\n\n` +
+          `Olá *${pushName || "amigo(a)"}*! Devido ao enorme volume na *AtenasPay*, a liberação para criar figurinhas ilimitadas aqui no Privado (PV) está com valor promocional de apenas *R$ 6,99* (pagamento único vitalício)!\n\n` +
           `🌟 *Benefícios:* Criação instantânea de figurinhas, figurinhas com som (*\/som*), conversor de vídeo (*\/to-video*) e IA sem filas!\n\n` +
           `👉 Envie */vip 1* ou */pix* para gerar seu QR Code Pix de ativação instantânea!`
       );
@@ -1529,7 +1533,7 @@ Olá! O uso de comandos e criação de figurinhas no Privado (PV) é *exclusivo 
 ━━━━━━━━━━━━━━━━━━━━━━━━
 👑 *PLANOS VIP DISPONÍVEIS:*
 
-🌟 *1️⃣ VIP PRIVADO VITALÍCIO — R$ 7,99*
+🌟 *1️⃣ VIP PRIVADO VITALÍCIO — R$ 6,99*
 ├─ ⚡ Comandos e figurinhas no seu PV sem filas
 ├─ 🔊 Figurinhas com som nativo de até 30s (*/som*)
 ├─ 🎙️ Comando de voz / TTS (*/voz*)
@@ -1543,7 +1547,7 @@ Olá! O uso de comandos e criação de figurinhas no Privado (PV) é *exclusivo 
 ├─ 🎬 Conversores (*/to-video*, */to-mp3*)
 ╰─ ⭐ Insígnia VIP no comando /perfil
 
-🏰 *3️⃣ VIP BOT NO SEU GRUPO — R$ 17,99*
+🏰 *3️⃣ VIP BOT NO SEU GRUPO — R$ 29,90*
 ├─ 👑 Todos os benefícios do VIP Privado + Grupo Oficial
 ├─ 🏰 *Adicione o bot no seu próprio Grupo de WhatsApp!*
 ├─ 🎨 IA de figurinha liberada (*/ia-sticker*)
@@ -1556,18 +1560,7 @@ Olá! O uso de comandos e criação de figurinhas no Privado (PV) é *exclusivo 
 🌐 *1. Pelo Site Oficial:* https://venoystickers.netlify.app/
 ⚡ *2. Via PIX na hora:* Envie */vip 1*, */vip 2* ou */vip 3* (ou apenas 1, 2 ou 3) para gerar a chave Pix Copia e Cola imediata!`;
 
-export const OFFICIAL_GROUP_VIP_NOTICE = `📢 *COMUNICADO OFICIAL — VENOY BOT* 📢
-
-O uso de comandos e criação de figurinhas é *exclusivo para membros VIP*!
-
-👑 *PLANOS DISPONÍVEIS:*
-• 🌟 *VIP Privado Vitalício (R$ 7,99)* — Figurinhas, /som e /voz liberados no seu PV!
-• ✨ *VIP Privado + Grupo Oficial (R$ 13,99)* — Tudo do Privado + downloads e conversores!
-• 🏰 *VIP Bot no seu Grupo (R$ 17,99)* — Adicione o bot no seu grupo, com IA de figurinha (/ia-sticker)!
-
-💳 *COMO ATIVAR:*
-🌐 *Pelo Site:* https://venoystickers.netlify.app/
-⚡ *Ou envie /vip no privado do bot para pagar via PIX instantâneo!*`;
+export const OFFICIAL_GROUP_VIP_NOTICE = getDefaultAnnouncementMessage();
 
 /**
  * Envia o comunicado oficial de restrição VIP no grupo oficial.
@@ -1622,7 +1615,7 @@ export async function sendOfficialGroupVipNotice(socket, forceGroupId = null) {
 export function getVipPlansCatalog(pushName = "Amigo(a)") {
   const plan1Price = formatBrl(getEffectivePlan1Amount());
   const promoTag = isFlashPromoActive()
-    ? `~R$ 7,99~ → *R$ ${plan1Price}* 🔥 _(PROMOÇÃO VITALÍCIA)_`
+    ? `~R$ 6,99~ → *R$ ${plan1Price}* 🔥 _(PROMOÇÃO VITALÍCIA)_`
     : `*R$ ${plan1Price}* _(VITALÍCIO)_`;
 
   return `👑 *PLANOS VIP — VENOY BOT*
@@ -1635,7 +1628,7 @@ Olá, *${pushName || "amigo(a)"}*! O uso no privado (PV) é exclusivo para membr
 2️⃣ *VIP Privado + Grupo Oficial* — *R$ 13,99*
 • Tudo do Privado + Grupo VIP + downloads (TikTok, Reels, YouTube)
 
-3️⃣ *VIP Bot no seu Grupo* — *R$ 17,99*
+3️⃣ *VIP Bot no seu Grupo* — *R$ 29,90*
 • Adicione o bot no *seu grupo* + \`/ia-sticker\` + moderação
 
 💳 *Ativar agora:* responda *1*, *2* ou *3* (ou envie */vip*)
@@ -1645,7 +1638,18 @@ Olá, *${pushName || "amigo(a)"}*! O uso no privado (PV) é exclusivo para membr
 /**
  * Valida se a mensagem atual tem permissão de execução geral (grupo oficial, VIP ou dono).
  */
+export function isPrivateBotChat(remoteJid) {
+  return typeof remoteJid === "string" && /@(?:s\.whatsapp\.net|lid)$/.test(remoteJid);
+}
+
 export async function checkChatAccess({ remoteJid, userLid, userAlt, userPhone, fromMe, socket }) {
+  const isGroup = remoteJid?.endsWith("@g.us");
+  if (isGroup && !isVipGroup(remoteJid)) {
+    return { allowed: false, reason: "group_vip_required", isGroup: true, isVip: false };
+  }
+  if (!isGroup && !isPrivateBotChat(remoteJid)) {
+    return { allowed: false, reason: "private_chat_required" };
+  }
   if (
     fromMe ||
     isBotOwner({ userLid, userAlt, userPhone, fromMe }) ||
@@ -1655,28 +1659,19 @@ export async function checkChatAccess({ remoteJid, userLid, userAlt, userPhone, 
     return { allowed: true, reason: "owner" };
   }
 
-  const isGroup = remoteJid && remoteJid.endsWith("@g.us");
   if (!isGroup) {
     // No privado (PV): Exige plano VIP para comandos e recursos completos.
     // Usuários VIPs e Donos têm acesso 100% liberado e instantâneo sem delay.
     const isVip =
-      isVipUser(userLid, userAlt || userPhone) ||
-      isVipUser(remoteJid);
+      isVipUser(userLid, userAlt) || isVipUser(userPhone) || isVipUser(remoteJid);
 
     if (isVip) {
       return { allowed: true, reason: "vip_user", isVip: true };
     }
 
-    try {
-      const adminGroups = await getAdminGroupsForUser({ userLid, remoteJid, socket });
-      if (adminGroups && adminGroups.length > 0) {
-        return { allowed: true, reason: "vip_group_admin", adminGroups, isVip: true };
-      }
-    } catch {}
-
     return { allowed: false, reason: "private_vip_required", isVip: false };
   }
 
-  // Em grupos onde o bot está presente: Acesso 100% liberado sem mensagens chatas de bloqueio
-  return { allowed: true, reason: "group_chat", isGroup: true };
+  const isVip = isVipGroup(remoteJid);
+  return { allowed: isVip, reason: isVip ? "vip_group" : "group_vip_required", isGroup: true, isVip };
 }

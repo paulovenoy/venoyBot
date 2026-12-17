@@ -29,9 +29,9 @@ async function runTests() {
   console.log("🧪 Iniciando testes do Sistema de Pagamentos AtenasPay & VIP...");
 
   // 1. Validação dos Planos e Preços
-  assert.strictEqual(VIP_PLANS[1].amount, 7.99, "Plano 1 deve custar R$ 7,99");
+  assert.strictEqual(VIP_PLANS[1].amount, 6.99, "Plano 1 deve custar R$ 6,99");
   assert.strictEqual(VIP_PLANS[2].amount, 13.99, "Plano 2 deve custar R$ 13,99");
-  assert.strictEqual(VIP_PLANS[3].amount, 17.99, "Plano 3 deve custar R$ 17,99");
+  assert.strictEqual(VIP_PLANS[3].amount, 29.90, "Plano 3 deve custar R$ 29,90");
   assert.strictEqual(VIP_PLANS[4].amount, 24.99, "Plano 4 deve custar R$ 24,99");
   console.log("✅ 1. Tabela de planos e valores verificada com sucesso.");
 
@@ -100,7 +100,7 @@ async function runTests() {
   });
 
   assert.strictEqual(charge.success, true);
-  assert.strictEqual(charge.amount, 7.99);
+  assert.strictEqual(charge.amount, 6.99);
   assert.ok(charge.transactionId, "Transação deve conter ID gerado");
   assert.ok(charge.pixCopiaCola, "Transação deve conter código Pix Copia e Cola");
   assert.ok(charge.qrCodeBuffer instanceof Buffer, "Transação deve gerar Buffer do QR Code");
@@ -109,7 +109,7 @@ async function runTests() {
   // Consulta de status da transação gerada
   const statusCheck = await checkPixStatus(charge.transactionId);
   assert.ok(statusCheck, "Status da transação deve ser retornado pela API");
-  assert.strictEqual(statusCheck.amount, 7.99);
+  assert.strictEqual(statusCheck.amount, 6.99);
   assert.strictEqual(statusCheck.status, "pending");
 
   console.log(`✅ 5. Cobrança PIX real gerada com sucesso! ID: ${charge.transactionId}`);

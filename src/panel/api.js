@@ -1681,7 +1681,7 @@ export async function handleApiRequest(req, res, url) {
     // 19. Checkout VIP AtenasPay: Lista de Planos Disponíveis
     if (pathname === "/api/checkout/plans" && method === "GET") {
       res.statusCode = 200;
-      res.end(JSON.stringify({ success: true, plans: VIP_PLANS }));
+      res.end(JSON.stringify({ success: true, plans: { 1: VIP_PLANS[1], 2: VIP_PLANS[2], 3: VIP_PLANS[3] } }));
       return;
     }
 
@@ -1697,7 +1697,12 @@ export async function handleApiRequest(req, res, url) {
 
       const targetLid = `${cleanPhone}@s.whatsapp.net`;
       const planId = parseInt(body.planId ?? 1, 10);
-      const plan = VIP_PLANS[planId] || VIP_PLANS[1];
+      if (![1, 2, 3].includes(planId) || Number(body.planId ?? 1) !== planId) {
+        res.statusCode = 400;
+        res.end(JSON.stringify({ success: false, error: "Selecione um plano VIP disponível." }));
+        return;
+      }
+      const plan = VIP_PLANS[planId];
 
       try {
         const charge = await createPixCharge({

@@ -7,7 +7,6 @@
 import { PREFIX, OFFICIAL_GROUP_LINK } from "../../config.js";
 import {
   createPixCharge,
-  VIP_PLANS,
 } from "../../services/payment-atenaspay.js";
 import {
   formatBrl,
@@ -79,8 +78,8 @@ export default {
       rawChoice === "pv" ||
       rawChoice === "privado" ||
       rawChoice === "vitalicio" ||
-      rawChoice === "7.99" ||
-      rawChoice === "7,99"
+      rawChoice === "6.99" ||
+      rawChoice === "6,99"
     ) {
       selectedPlan = 1;
     } else if (
@@ -97,8 +96,8 @@ export default {
       rawChoice === "seugrupo" ||
       rawChoice === "meugrupo" ||
       rawChoice === "botnogrupo" ||
-      rawChoice === "17.99" ||
-      rawChoice === "17,99"
+      rawChoice === "29.90" ||
+      rawChoice === "29,90"
     ) {
       selectedPlan = 3;
     } else if (
@@ -115,18 +114,27 @@ export default {
       selectedPlan = null;
     }
 
+    if (remoteJid?.endsWith("@g.us")) {
+      await sendReply(`Envie *${prefix}vip* no privado para comprar seu VIP ou *${prefix}vakinha* aqui para dividir o VIP deste grupo.`);
+      return;
+    }
+    if (selectedPlan === 4) {
+      await sendReply(`Para liberar um grupo, envie *${prefix}vip 3*.`);
+      return;
+    }
+
     // Se o usuário pediu o catálogo (ou clicou em Planos VIP no menu):
     if (selectedPlan === null) {
       await sendReact("💎");
       const promoActive = isFlashPromoActive();
       const plan1Price = formatBrl(getEffectivePlan1Amount());
       const plan1Tag = promoActive
-        ? `~R$ 7,99~ → *R$ ${plan1Price}* 🔥 _(PROMOÇÃO VITALÍCIA até 20h!)_`
+        ? `~R$ 6,99~ → *R$ ${plan1Price}* 🔥 _(PROMOÇÃO VITALÍCIA até 20h!)_`
         : `*R$ ${plan1Price}* _(pagamento único VITALÍCIO)_`;
 
       const menuMessage = `💙 *PLANOS VIP — VENOY BOT*
 
-Escolha abaixo tocando no botão ou enviando *${prefix}vip 1*, *2*, *3* ou *4*:
+Escolha abaixo tocando no botão ou enviando *${prefix}vip 1*, *2* ou *3*:
 
 1️⃣ *VIP Privado VITALÍCIO* — ${plan1Tag}
 • Figurinhas ilimitadas no PV (\`${prefix}s\`) e com som (\`${prefix}som\`)
@@ -137,12 +145,10 @@ Escolha abaixo tocando no botão ou enviando *${prefix}vip 1*, *2*, *3* ou *4*:
 • Tudo do VIP Privado + Grupo VIP Oficial
 • Downloads (TikTok, Reels, YouTube) e \`${prefix}set-pack\`
 
-3️⃣ *VIP Bot no seu Grupo* — *R$ 17,99*
+3️⃣ *VIP Bot no seu Grupo* — *R$ 29,90*
 • Tudo dos anteriores + bot no *seu grupo*
 • IA de figurinha (\`${prefix}ia-sticker\`) e moderação completa
-
-4️⃣ *VIP Supremo + Servidor* — *R$ 24,99*
-• Tudo dos anteriores + até *3 grupos* e seu próprio sub-bot
+• Para dividir R$ 29,90, use */vakinha* diretamente no grupo.
 
 🌐 *Site oficial (PIX ou Cartão):* https://venoystickers.netlify.app/`;
 
@@ -154,8 +160,6 @@ Escolha abaixo tocando no botão ou enviando *${prefix}vip 1*, *2*, *3* ou *4*:
     }
 
     await sendWaitReact();
-
-    const planInfo = VIP_PLANS[selectedPlan];
 
     try {
       const charge = await createPixCharge({
@@ -182,7 +186,7 @@ ${charge.plan.features.map((f) => `• ${f}`).join("\n")}
 3. Pague pelo site oficial: https://venoystickers.netlify.app/
 
 ⚡ *Liberação Automática:*
-Assim que o banco confirmar o pagamento, o robô enviará na mesma hora seu convite exclusivo para o Grupo VIP e ativará seu acesso vitalício! Não é necessário enviar comprovante.`;
+Assim que o banco confirmar o pagamento, o bot ativará seu acesso automaticamente.`;
 
       // Envia a imagem do QR Code
       if (charge.qrCodeBuffer && socket && typeof socket.sendMessage === "function") {

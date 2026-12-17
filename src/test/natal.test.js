@@ -132,9 +132,9 @@ async function runNatalTests() {
   assert.strictEqual(isFlashPromoActive(beforePromo), false);
   assert.strictEqual(isFlashPromoActive(insidePromo), true);
   assert.strictEqual(isFlashPromoActive(afterPromo), false);
-  assert.strictEqual(getEffectivePlan1Amount(beforePromo), 7.99);
+  assert.strictEqual(getEffectivePlan1Amount(beforePromo), 6.99);
   assert.strictEqual(getEffectivePlan1Amount(insidePromo), 4.99);
-  assert.strictEqual(getEffectivePlan1Amount(afterPromo), 7.99);
+  assert.strictEqual(getEffectivePlan1Amount(afterPromo), 6.99);
 
   const promoText = buildFlashPromoMessage("/");
   assert.ok(promoText.includes("VITALÍCIO") && promoText.includes("4,99"));

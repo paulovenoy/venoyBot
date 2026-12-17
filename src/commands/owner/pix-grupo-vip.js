@@ -5,7 +5,7 @@
  *
  * @author Paulo Venoy / Venoy Studio
  */
-import { PREFIX } from "../../config.js";
+import { GROUP_VIP_AMOUNT, PREFIX } from "../../config.js";
 import { isBotOwner } from "../../middlewares/index.js";
 import {
   addVipGroup,
@@ -30,13 +30,12 @@ export default {
     "promogrupo",
     "grupofigurinhas",
   ],
-  usage: `${PREFIX}pixgrupo [valor de 5.99 a 15.99] [nome ou contato do cliente]`,
+  usage: `${PREFIX}pixgrupo [nome ou contato do cliente]`,
 
   /**
    * @param {CommandHandleProps} props
    */
   handle: async ({
-    args,
     fullArgs,
     pushName,
     remoteJid,
@@ -80,25 +79,8 @@ export default {
       return;
     }
 
-    // 2. Processa o valor customizado (de R$ 5,99 a R$ 15,99) ou adota R$ 9,99 promocional
-    let chosenAmount = 9.99;
-    let clientNameOrContact = "Cliente VIP WhatsApp";
-
-    if (args.length > 0) {
-      const rawFirstArg = (args[0] || "").replace(",", ".").trim();
-      const parsedNum = parseFloat(rawFirstArg);
-
-      if (!isNaN(parsedNum) && parsedNum >= 1 && parsedNum <= 100) {
-        // Enquadra entre os limites sugeridos ou mantém o valor definido pelo dono
-        chosenAmount = Number(parsedNum.toFixed(2));
-        if (args.length > 1) {
-          clientNameOrContact = args.slice(1).join(" ").trim();
-        }
-      } else {
-        // Primeiro argumento é o nome do cliente e usa o valor promocional padrão R$ 9,99
-        clientNameOrContact = fullArgs.trim();
-      }
-    }
+    const chosenAmount = GROUP_VIP_AMOUNT;
+    const clientNameOrContact = fullArgs?.trim() || "Cliente VIP WhatsApp";
 
     await sendWaitReact();
 
@@ -148,9 +130,7 @@ Olá *${clientNameOrContact}*! Você foi convidado para o grupo mais exclusivo d
 ├─ 🏷️ *Personalização:* Figurinhas com pacote e autor personalizados!
 ╰─ 💎 *ACESSO VITALÍCIO:* Pague apenas uma vez e use para sempre!
 
-💥 *PROMOÇÃO EXCLUSIVA DE LANÇAMENTO:*
-├─ De: ~R$ 29,90~
-╰─ 👉 *Por apenas: R$ ${valorFormatado} (Pagamento Único Vitalício!)*
+💳 *Pagamento único vitalício: R$ ${valorFormatado}*
 
 ━━━━━━━━━━━━━━━━━━━━━━━━
 💳 *PAGAMENTO INSTANTÂNEO VIA PIX:*

@@ -16,6 +16,8 @@ import {
 } from "../utils/index.js";
 import { loadCommonFunctions } from "../utils/loadCommonFunctions.js";
 import { errorLog, infoLog } from "../utils/logger.js";
+import { isVipGroup } from "../services/access-control.js";
+import { isGroupFundraiserCommand } from "../services/group-fundraiser.js";
 import { trackKnownChat } from "../services/broadcast.js";
 import { recordChatActivity } from "../services/auto-cleaner.js";
 import { isSocietySender } from "../services/society-contacts.js";
@@ -52,7 +54,8 @@ export async function onMessagesUpsert({ socket, messages, startProcess }) {
 
   // 📦 Pré-escaneia mensagens em lote (álbuns do WhatsApp) para registrar comando caso apenas um item contenha /som ou /s
   scanUpsertMessagesForBatch(messages.filter(({ key }) =>
-    isBotChatActive(key?.remoteJid, key?.remoteJidAlt)
+    isBotChatActive(key?.remoteJid, key?.remoteJidAlt) &&
+    (!key?.remoteJid?.endsWith("@g.us") || isVipGroup(key.remoteJid))
   ));
 
   for (const webMessage of messages) {
@@ -86,6 +89,15 @@ export async function onMessagesUpsert({ socket, messages, startProcess }) {
       }
 
       const { remoteJid, remoteJidAlt } = webMessage.key || {};
+      if (remoteJid?.endsWith("@g.us") && !isVipGroup(remoteJid)) {
+        if (!webMessage.message) continue;
+        trackKnownChat({ remoteJid });
+        const params = loadCommonFunctions({ socket, webMessage });
+        if (params && isGroupFundraiserCommand(params)) {
+          await dynamicCommand(params, startProcess);
+        }
+        continue;
+      }
       const chatActive = isBotChatActive(remoteJid, remoteJidAlt);
 
       if (webMessage?.message) {

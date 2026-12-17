@@ -7,8 +7,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { delay } from "baileys";
-import { DATABASE_DIR, OFFICIAL_GROUP_LINK } from "../config.js";
-import { errorLog, infoLog, successLog } from "../utils/logger.js";
+import { DATABASE_DIR, GROUP_VIP_AMOUNT, PREFIX, PRIVATE_VIP_AMOUNT } from "../config.js";
+import { errorLog, infoLog, successLog, warningLog } from "../utils/logger.js";
 import { onlyNumbers } from "../utils/index.js";
 
 const KNOWN_CHATS_FILE = path.resolve(DATABASE_DIR, "known-chats.json");
@@ -153,19 +153,13 @@ export function trackKnownChat({ remoteJid, userLid }) {
  * Mensagem padrão de comunicado solicitada pelo usuário.
  */
 export function getDefaultAnnouncementMessage() {
-  return `💙 *VENOY BOT — COMUNICADO OFICIAL*
+  const privatePrice = PRIVATE_VIP_AMOUNT.toFixed(2).replace(".", ",");
+  const groupPrice = GROUP_VIP_AMOUNT.toFixed(2).replace(".", ",");
+  return `📢 *VENOY BOT — AVISO SOBRE FIGURINHAS*
 
-Para limitar a sobrecarga dos servidores e manter o bot rápido 24h, os planos VIP mantêm a estrutura com um valor simbólico:
+💎 *No privado:* o VIP Privado vitalício custa *R$ ${privatePrice}*, em pagamento único. Chame o bot no privado e envie *${PREFIX}vip 1* para ativar via PIX. Use *${PREFIX}s* para figurinhas e *${PREFIX}som* para figurinhas com áudio.
 
-• *VIP Privado VITALÍCIO:* R$ 7,99 — uso liberado no PV (\`/s\`, \`/som\`, \`/voz\`)
-• *VIP Grupos:* R$ 17,99 — bot no seu próprio grupo com moderação completa
-• *Ativação via PIX:* envie */vip* no privado
-
-🎁 *Quer VIP vitalício de graça?*
-Convide *até 20 amigos* para o grupo oficial e chame o suporte:
-🔗 ${OFFICIAL_GROUP_LINK}
-
-👤 @paulovenoy · 🌐 venoystudio.online`;
+👥 *Nos grupos:* o VIP Grupo custa *R$ ${groupPrice}*. Para pagar sozinho, envie *${PREFIX}vip 3* no privado. Para dividir o valor, envie *${PREFIX}vakinha* no grupo e use *${PREFIX}vakinha 5,00* para contribuir com o valor desejado, a partir de R$ 1,00. O grupo é liberado quando os PIX confirmados somarem *R$ ${groupPrice}*.`;
 }
 
 export function isBroadcasting() {
@@ -188,6 +182,9 @@ export async function runBroadcast({
   targetType = "todos", // "grupos", "pv" ou "todos"
   customText = "",
   onProgress = null,
+  onDelivered = null,
+  participatingGroupsOnly = false,
+  skipGroupIds = new Set(),
   minDelayMs = 3000,
   maxDelayMs = 5000,
   composingDelayMs = 1200,
@@ -201,11 +198,13 @@ export async function runBroadcast({
     throw new Error("Socket do WhatsApp não está conectado.");
   }
 
+  const messageText = customText.trim() || getDefaultAnnouncementMessage();
+  if (participatingGroupsOnly && typeof socket.groupFetchAllParticipating !== "function") {
+    throw new Error("Não foi possível consultar os grupos participantes.");
+  }
+  const known = participatingGroupsOnly ? { groups: [], users: [] } : getKnownChats();
   isRunningBroadcast = true;
   shouldCancelBroadcast = false;
-
-  const messageText = customText.trim() || getDefaultAnnouncementMessage();
-  const known = getKnownChats();
 
   // Tenta sincronizar grupos ativos diretamente do WhatsApp em tempo real
   let liveGroups = [];
@@ -215,6 +214,10 @@ export async function runBroadcast({
       liveGroups = Object.keys(fetched);
     }
   } catch (err) {
+    if (participatingGroupsOnly) {
+      isRunningBroadcast = false;
+      throw err;
+    }
     infoLog(`Aviso ao buscar grupos participantes em tempo real: ${err.message}`);
   }
 
@@ -230,7 +233,7 @@ export async function runBroadcast({
 
   let targets = [];
   if (targetType === "grupos") {
-    targets = validGroups;
+    targets = validGroups.filter((jid) => !skipGroupIds.has(jid));
   } else if (targetType === "pv") {
     targets = validUsers;
   } else {
@@ -275,6 +278,7 @@ export async function runBroadcast({
         await Promise.race([socket.sendMessage(jid, { text: messageText }), sendTimeout]);
         if (sendTimer) clearTimeout(sendTimer);
         successCount++;
+        onDelivered?.(jid);
         infoLog(`[BROADCAST] (${i + 1}/${targets.length}) Mensagem entregue com sucesso para: ${jid}`);
       } catch (sendErr) {
         failCount++;

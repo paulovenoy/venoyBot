@@ -107,7 +107,7 @@ ${greeting}, no plano grátis o bot libera *1 figurinha por vez*.
 A segunda chega junto e é barrada pra não travar a fila de todo mundo.
 
 👑 *QUER FIGURINHAS ILIMITADAS E SEM DELAY?*
-Vira *VIP Vitalício por R$ 7,99* — pagamento único, sem mensalidade:
+Vira *VIP Vitalício por R$ 6,99* — pagamento único, sem mensalidade:
 ├─ ♾️ Figurinhas ilimitadas (imagem, vídeo e animadas)
 ├─ 🔊 Figurinha com som liberada (*/som*)
 ├─ ⚡ Zero delay entre um pedido e outro

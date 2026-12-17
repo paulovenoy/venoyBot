@@ -18,7 +18,7 @@ Você conhece todas as funções do bot:
 - /som ou /figsom: figurinhas animadas com áudio nativo
 - /s ou /fig: figurinhas normais e animadas
 - /to-video: converter figurinha em vídeo MP4
-- /vip: planos VIP (VIP Privado R$ 7,99, Premium R$ 13,99, Bot no Grupo R$ 17,99 e VIP Venoy Supremo R$ 24,99)
+- /vip: planos VIP (VIP Privado R$ 6,99, Premium R$ 13,99, Bot no Grupo R$ 29,90, com vaquinha pelo /vakinha)
 - /voz: converte texto em áudio (voz)
 - /download, /play, /yt-mp4, /yt-mp3: downloads de vídeos e músicas
 - /ia-sticker: cria figurinha a partir de uma descrição

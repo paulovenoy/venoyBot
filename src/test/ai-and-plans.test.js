@@ -58,9 +58,9 @@ async function runAiAndPlansTests() {
   console.log("🧪 Iniciando testes dos Novos Planos VIP, Auto-Anúncio e IA [VENOY]...");
 
   // 1. Validação dos 4 Planos VIP
-  assert.strictEqual(VIP_PLANS[1].amount, 7.99, "Plano 1 deve custar R$ 7,99");
+  assert.strictEqual(VIP_PLANS[1].amount, 6.99, "Plano 1 deve custar R$ 6,99");
   assert.strictEqual(VIP_PLANS[2].amount, 13.99, "Plano 2 deve custar R$ 13,99");
-  assert.strictEqual(VIP_PLANS[3].amount, 17.99, "Plano 3 deve custar R$ 17,99");
+  assert.strictEqual(VIP_PLANS[3].amount, 29.90, "Plano 3 deve custar R$ 29,90");
   assert.strictEqual(VIP_PLANS[4].amount, 24.99, "Plano 4 deve custar R$ 24,99");
   assert.strictEqual(VIP_PLANS[4].groupsAllowed, 3, "Plano VIP Venoy deve permitir até 3 grupos");
   console.log("✅ 1. Os 4 Planos VIP (Privado, Premium, Executive e Venoy) validados com sucesso.");
@@ -74,9 +74,8 @@ async function runAiAndPlansTests() {
   const updated = getAutoAnnouncerConfig();
   assert.strictEqual(updated.intervalMinutes, 5, "Intervalo deve ser de 5 minutos");
 
-  assert.ok(ANNOUNCEMENT_MESSAGES.length >= 2, "Devem existir mensagens dinâmicas de rotação");
-  assert.ok(ANNOUNCEMENT_MESSAGES[0].includes("7,99"), "Mensagem 1 deve destacar VIP Vitalício R$ 7,99");
-  assert.ok(ANNOUNCEMENT_MESSAGES[1].includes("7,99"), "Mensagem 2 deve destacar VIP Vitalício R$ 7,99");
+  assert.ok(ANNOUNCEMENT_MESSAGES.some((message) => message.includes("6,99") && message.includes("29,90")));
+  assert.ok(ANNOUNCEMENT_MESSAGES.every((message) => !/venoystore/i.test(message)));
   console.log("✅ 2. Serviço de Auto-Anúncio no grupo oficial validado com sucesso.");
 
   // 3. Validação do Comando Dono auto-anuncio
@@ -160,7 +159,7 @@ async function runAiAndPlansTests() {
   const guestWelcome = quickWelcomeMenu("5511999999999@s.whatsapp.net", "Lucas", false);
   assert.ok(guestWelcome.includes("Lucas"), "Menu de visitante deve saudar com o nome");
   assert.ok(guestWelcome.includes("COMANDOS MAIS UTILIZADOS"), "Visitante deve ver comandos mais utilizados");
-  assert.ok(guestWelcome.includes("R$ 7,99"), "Visitante deve ver plano VIP Figurinhas Vitalício de R$ 7,99");
+  assert.ok(guestWelcome.includes("R$ 6,99"), "Visitante deve ver plano VIP Figurinhas Vitalício de R$ 6,99");
   assert.ok(guestWelcome.includes("20 amigos"), "Visitante deve ver como ganhar grátis");
 
   const vipWelcome = quickWelcomeMenu("7413784645677@lid", "Paulo", true);
@@ -281,7 +280,7 @@ async function runAiAndPlansTests() {
   console.log("✅ 13. Auto-Cleaner de Mídias e Rotação de Logs validado com 100% de sucesso.");
 
   // 14. Validação do Controle de Acesso (Grupos liberados sem bloqueio / Privado restrito a VIPs)
-  const officialJid = getOfficialGroupId() || "120363413093844448@g.us";
+  const officialJid = "123450000000000001@g.us";
   const testVipUser = "5521999990099@lid";
   const testCommonUser = "5511999990088@lid";
   addVipUser(testVipUser, "executive");
@@ -291,8 +290,8 @@ async function runAiAndPlansTests() {
   const vipPrivateAccess = await checkChatAccess({ remoteJid: testVipUser, userLid: testVipUser });
   const commonPrivateAccess = await checkChatAccess({ remoteJid: testCommonUser, userLid: testCommonUser });
 
-  assert.strictEqual(vipGroupAccess.allowed, true, "VIP deve ter acesso liberado no grupo");
-  assert.strictEqual(commonGroupAccess.allowed, true, "Membro comum tem acesso liberado no grupo sem bloqueios chatos");
+  assert.strictEqual(vipGroupAccess.allowed, false, "VIP pessoal não libera o grupo");
+  assert.strictEqual(commonGroupAccess.allowed, false, "Membro comum precisa de um grupo liberado");
   assert.strictEqual(vipPrivateAccess.allowed, true, "VIP tem acesso liberado no privado");
   assert.strictEqual(commonPrivateAccess.allowed, false, "Não-VIP tem acesso restrito no privado");
   assert.strictEqual(commonPrivateAccess.reason, "private_vip_required");
@@ -493,35 +492,8 @@ async function runAiAndPlansTests() {
     webMessage: { key: { remoteJid: "120363413114427868@g.us", id: "msg1" } },
   });
 
-  const has799Charge1 = generatedCharges.some(
-    (c) =>
-      (c.content?.caption && c.content.caption.includes("7,99")) ||
-      (c.reply && c.reply.includes("7,99"))
-  );
-  assert.strictEqual(has799Charge1, true, "/vip sem argumentos deve gerar cobrança de R$ 7,99 na hora");
-
-  // Teste 18.2: /vip 2 deve gerar cobrança de R$ 13,99
-  generatedCharges = [];
-  await vipModule.command.handle({
-    args: ["2"],
-    fullArgs: "2",
-    userLid: "5511999990002@s.whatsapp.net",
-    remoteJid: "120363413114427868@g.us",
-    pushName: "Membro Pra Comprar",
-    socket: mockVipSocket,
-    sendErrorReply: async () => {},
-    sendReact: async () => {},
-    sendWaitReact: async () => {},
-    sendReply: async (t) => generatedCharges.push({ reply: t }),
-    webMessage: { key: { remoteJid: "120363413114427868@g.us", id: "msg2" } },
-  });
-
-  const has1399Charge2 = generatedCharges.some(
-    (c) =>
-      (c.content?.caption && c.content.caption.includes("13,99")) ||
-      (c.reply && c.reply.includes("13,99"))
-  );
-  assert.strictEqual(has1399Charge2, true, "/vip 2 deve gerar cobrança de R$ 13,99 na hora");
+  assert.ok(generatedCharges.some(({ reply }) => reply?.includes("/vakinha")));
+  assert.ok(generatedCharges.every(({ content }) => !content?.caption));
 
   // Teste 18.3: /vip planos deve exibir o menu catálogo
   let catalogSent = false;
@@ -536,7 +508,7 @@ async function runAiAndPlansTests() {
     sendReact: async () => {},
     sendWaitReact: async () => {},
     sendReply: async (t) => {
-      if (t.includes("CATÁLOGO DE PLANOS VIP")) catalogSent = true;
+      if (t.includes("PLANOS VIP")) catalogSent = true;
     },
     webMessage: { key: { id: "msg3" } },
   });

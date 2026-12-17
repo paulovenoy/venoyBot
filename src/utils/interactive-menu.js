@@ -187,15 +187,8 @@ export async function sendInteractiveVipMenu(socket, remoteJid, prefix = "/", ca
     {
       name: "quick_reply",
       buttonParamsJson: JSON.stringify({
-        display_text: "3️⃣ Bot no Grupo — R$ 17,99",
+        display_text: "3️⃣ Bot no Grupo — R$ 29,90",
         id: `${prefix}vip 3`,
-      }),
-    },
-    {
-      name: "quick_reply",
-      buttonParamsJson: JSON.stringify({
-        display_text: "4️⃣ Supremo + Servidor — R$ 24,99",
-        id: `${prefix}vip 4`,
       }),
     },
     {
@@ -223,12 +216,12 @@ export async function sendInteractiveVipMenu(socket, remoteJid, prefix = "/", ca
 export async function sendInteractivePrivateOffer(socket, remoteJid, prefix = "/", pushName = "") {
   const plan1Price = formatBrl(getEffectivePlan1Amount());
   const promoLine = isFlashPromoActive()
-    ? `🔥 *Promoção Relâmpago:* de ~R$ 7,99~ por *R$ ${plan1Price}* (VITALÍCIO!)`
+    ? `🔥 *Promoção Relâmpago:* de ~R$ 6,99~ por *R$ ${plan1Price}* (VITALÍCIO!)`
     : `💎 *VIP Privado VITALÍCIO:* apenas *R$ ${plan1Price}* (pagamento único)`;
 
   const body =
     `Olá, *${pushName || "amigo(a)"}*! 👋\n\n` +
-    `O uso do *Venoy Bot* no privado é exclusivo para membros VIP — nos grupos oficiais o acesso continua *100% gratuito*.\n\n` +
+    `O uso do *Venoy Bot* no privado é exclusivo para membros VIP.\n\n` +
     `${promoLine}\n\n` +
     `✨ *O que você libera no PV para sempre:*\n` +
     `• Figurinhas ilimitadas (\`${prefix}s\`) e com som até 30s (\`${prefix}som\`)\n` +
@@ -249,22 +242,6 @@ export async function sendInteractivePrivateOffer(socket, remoteJid, prefix = "/
       buttonParamsJson: JSON.stringify({
         display_text: "💎 Ver Todos os Planos",
         id: `${prefix}vip`,
-      }),
-    },
-    {
-      name: "cta_url",
-      buttonParamsJson: JSON.stringify({
-        display_text: "🛒 VenoyStore (Loja)",
-        url: "https://venoystore.sharpify.online/",
-        merchant_url: "https://venoystore.sharpify.online/",
-      }),
-    },
-    {
-      name: "cta_url",
-      buttonParamsJson: JSON.stringify({
-        display_text: "🏰 Grupo Oficial Grátis",
-        url: OFFICIAL_GROUP_LINK,
-        merchant_url: OFFICIAL_GROUP_LINK,
       }),
     },
   ];

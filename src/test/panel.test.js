@@ -253,7 +253,7 @@ async function runPanelTests() {
   const plansRes = await makeRequest(`${url}/api/checkout/plans`);
   assert.strictEqual(plansRes.status, 200);
   assert.ok(plansRes.json.success);
-  assert.ok(plansRes.json.plans["1"]?.amount === 7.99);
+  assert.ok(plansRes.json.plans["1"]?.amount === 6.99);
   console.log("✅ 17. Endpoint GET /api/checkout/plans validado com sucesso.");
 
   // Teste 18: Endpoint POST /api/checkout/create (Geração de PIX AtenasPay)
@@ -269,7 +269,7 @@ async function runPanelTests() {
   assert.strictEqual(checkoutCreateRes.status, 200);
   assert.ok(checkoutCreateRes.json.success);
   assert.ok(checkoutCreateRes.json.transactionId);
-  assert.strictEqual(checkoutCreateRes.json.amount, 7.99);
+  assert.strictEqual(checkoutCreateRes.json.amount, 6.99);
   assert.ok(checkoutCreateRes.json.pixCopiaCola);
   assert.ok(checkoutCreateRes.json.qrCodeBase64);
   console.log(`✅ 18. Endpoint POST /api/checkout/create validado com sucesso (ID: ${checkoutCreateRes.json.transactionId}).`);

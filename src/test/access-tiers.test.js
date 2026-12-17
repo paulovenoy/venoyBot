@@ -53,9 +53,10 @@ test("downloads exigem plano 2", () => {
   }
 });
 
-test("ia-sticker exige plano 3", () => {
-  assert.equal(getRequiredVipLevelForCommand("ia-sticker"), 3);
-  assert.equal(getRequiredVipLevelForCommand("/ia-fig"), 3);
+test("figurinhas por IA e conversão para vídeo exigem plano 1", () => {
+  assert.equal(getRequiredVipLevelForCommand("ia-sticker"), 1);
+  assert.equal(getRequiredVipLevelForCommand("/ia-fig"), 1);
+  assert.equal(getRequiredVipLevelForCommand("to-video"), 1);
 });
 
 test("comandos comuns não têm exigência", () => {
@@ -69,6 +70,7 @@ test("nível de plano a partir do texto", () => {
   assert.equal(tierLevelFromText("VIP Privado (R$ 7,99)"), 1);
   assert.equal(tierLevelFromText("VIP Premium (R$ 13,99)"), 2);
   assert.equal(tierLevelFromText("VIP Executive (R$ 17,99)"), 3);
+  assert.equal(tierLevelFromText("VIP Executive (R$ 29,90)"), 3);
   assert.equal(tierLevelFromText("VIP Venoy Supremo (R$ 24,99)"), 4);
   assert.equal(tierLevelFromText(""), 0);
 });

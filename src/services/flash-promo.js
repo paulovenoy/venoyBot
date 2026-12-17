@@ -48,7 +48,7 @@ export function isFlashPromoActive(now = new Date()) {
 
 /**
  * Retorna o preço efetivo do Plano 1 (VIP Privado Vitalício):
- * R$ 4,99 durante a promoção ou R$ 7,99 no valor normal.
+ * R$ 4,99 durante a promoção ou R$ 6,99 no valor normal.
  */
 export function getEffectivePlan1Amount(now = new Date()) {
   return isFlashPromoActive(now)

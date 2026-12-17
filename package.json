@@ -1,6 +1,6 @@
 {
   "name": "venoy-bot",
-  "version": "7.11.0",
+  "version": "7.12.0",
   "description": "Venoy Bot - bot multifuncional de WhatsApp com Baileys v7, mídia, stickers e IA.",
   "main": "src/index.js",
   "type": "module",

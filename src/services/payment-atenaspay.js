@@ -6,18 +6,22 @@
  */
 import fs from "node:fs";
 import https from "node:https";
+import { randomUUID } from "node:crypto";
 import path from "node:path";
-import { DATABASE_DIR } from "../config.js";
+import { DATABASE_DIR, GROUP_VIP_AMOUNT, PRIVATE_VIP_AMOUNT } from "../config.js";
 import {
   addPendingGroupSetup,
+  addVipGroup,
+  isVipGroup,
   addVipUser,
   getPendingGroupSetupForUser,
   processPendingVipInvites,
   VIP_STICKER_GROUP_LINK,
 } from "./access-control.js";
 import { errorLog, infoLog, successLog } from "../utils/logger.js";
+import { activateGroup } from "../utils/database.js";
 import { onlyNumbers } from "../utils/index.js";
-import { getEffectivePlan1Amount } from "./flash-promo.js";
+import { formatBrl, getEffectivePlan1Amount } from "./flash-promo.js";
 
 export const ATENASPAY_API_KEY =
   "atenaspay_live_d505366d6a56f9e2d47d4ad5d34228b613609f70f0003c3c47f2091ccac20956";
@@ -27,7 +31,7 @@ export const VIP_PLANS = {
   1: {
     id: 1,
     name: "VIP Privado Vitalício",
-    amount: 7.99,
+    amount: PRIVATE_VIP_AMOUNT,
     description: "Venoy Bot - VIP Privado Vitalício (/som e Acesso Ilimitado no PV)",
     groupsAllowed: 0,
     features: [
@@ -35,7 +39,7 @@ export const VIP_PLANS = {
       "🔊 Criação de figurinhas com SOM NATIVO de até 30s (/som)",
       "📸 Figurinhas estáticas e animadas instantâneas sem limites (/s)",
       "🎬 Conversão de figurinhas para vídeo MP4 (/to-video)",
-      "👑 Pagamento ÚNICO VITALÍCIO de apenas R$ 7,99 (Sem mensalidade)",
+      "👑 Pagamento ÚNICO VITALÍCIO de apenas R$ 6,99 (Sem mensalidade)",
       "🚀 Servidor dedicado com processamento acelerado",
     ],
   },
@@ -57,7 +61,7 @@ export const VIP_PLANS = {
   3: {
     id: 3,
     name: "VIP Bot no seu Grupo",
-    amount: 17.99,
+    amount: GROUP_VIP_AMOUNT,
     description: "Venoy Bot - VIP Bot no seu Grupo (PV + 1 Grupo Próprio seu)",
     groupsAllowed: 1,
     features: [
@@ -96,6 +100,10 @@ const COMPLETED_PAYMENTS_FILE = path.resolve(
 
 let activeSocket = null;
 let pollerInterval = null;
+let pollingPayments = false;
+const creatingGroupContributions = new Set();
+const GROUP_GOAL_CENTS = Math.round(GROUP_VIP_AMOUNT * 100);
+const PIX_MINIMUM_CENTS = 100;
 
 export function setPaymentSocket(socket) {
   activeSocket = socket;
@@ -119,14 +127,10 @@ function readJsonSafe(filePath, defaultValue) {
 }
 
 function writeJsonSafe(filePath, data) {
-  try {
-    if (!fs.existsSync(DATABASE_DIR)) {
-      fs.mkdirSync(DATABASE_DIR, { recursive: true });
-    }
-    fs.writeFileSync(filePath, JSON.stringify(data, null, 2), "utf8");
-  } catch (err) {
-    errorLog(`Erro ao salvar ${filePath}: ${err.message}`);
-  }
+  fs.mkdirSync(DATABASE_DIR, { recursive: true });
+  const tempFile = filePath + ".tmp";
+  fs.writeFileSync(tempFile, JSON.stringify(data, null, 2), "utf8");
+  fs.renameSync(tempFile, filePath);
 }
 
 export function getPendingPayments() {
@@ -143,6 +147,7 @@ export function getCompletedPayments() {
 
 export function saveCompletedPayment(record) {
   const list = getCompletedPayments();
+  if (list.some(({ id }) => id === record.id)) return;
   list.push(record);
   writeJsonSafe(COMPLETED_PAYMENTS_FILE, list);
 }
@@ -202,7 +207,7 @@ function requestAtenasPay(endpoint, method = "GET", data = null) {
  * Cria uma cobrança PIX na AtenasPay.
  *
  * @param {Object} options
- * @param {number} options.plan - 1 (5.99), 2 (9.99), 3 (14.99) ou 4 (24.99)
+ * @param {number} options.plan - Identificador do plano VIP
  * @param {string} options.userLid - LID ou número do pagador
  * @param {string} options.remoteJid - JID onde a cobrança foi solicitada
  * @param {string} [options.userName] - Nome do usuário
@@ -211,10 +216,12 @@ export async function createPixCharge({
   plan,
   customAmount,
   customPlanName,
+  groupFundraiserId,
   userLid,
   remoteJid,
   userName = "Cliente Venoy",
 }) {
+  if (Number(plan) === 4) throw new Error("Plano indisponível para novas compras.");
   const planInfo = (plan !== undefined && VIP_PLANS[plan]) ? VIP_PLANS[plan] : VIP_PLANS[1];
   const defaultAmount =
     planInfo.id === 1 ? getEffectivePlan1Amount() : planInfo.amount;
@@ -224,11 +231,12 @@ export async function createPixCharge({
       : defaultAmount;
   const finalPlanName = customPlanName || planInfo.name;
   const cleanUser = onlyNumbers(userLid) || "anonimo";
-  const externalId = `vip-${planInfo.id}-${cleanUser}-${Date.now()}`;
+  const externalId = `vip-${planInfo.id}-${cleanUser}-${randomUUID()}`;
 
   const payload = {
     amount: finalAmount,
     external_id: externalId,
+    expiration: 900,
   };
 
   infoLog(`Criando cobrança PIX AtenasPay: Plano ${finalPlanName} (R$ ${finalAmount}) para ${userLid}...`);
@@ -254,6 +262,7 @@ export async function createPixCharge({
     external_id: tx.external_id || externalId,
     txid: tx.txid,
     plan: planInfo.id,
+    ...(groupFundraiserId && { groupFundraiserId }),
     planName: finalPlanName,
     amount: finalAmount,
     pixCopiaCola: tx.pix_copia_cola,
@@ -285,6 +294,78 @@ export async function createPixCharge({
     qrCodeBase64: tx.qr_code_base64,
     expiresAt: tx.expires_at,
   };
+}
+
+export function getGroupFundraiser(groupId) {
+  const paid = getCompletedPayments().filter((item) =>
+    item.groupFundraiserId === groupId && item.status === "paid"
+  );
+  const paidIds = new Set(paid.map(({ id }) => id));
+  const paidCents = paid.reduce((total, item) => total + Math.round(item.amount * 100), 0);
+  const reservedCents = getPendingPayments()
+    .filter((item) => item.groupFundraiserId === groupId && !paidIds.has(item.id))
+    .reduce((total, item) => total + Math.round(item.amount * 100), 0);
+
+  return {
+    paidCents,
+    missingCents: Math.max(0, GROUP_GOAL_CENTS - paidCents),
+    availableCents: Math.max(0, GROUP_GOAL_CENTS - paidCents - reservedCents),
+  };
+}
+
+export async function createGroupContribution({ groupId, amountCents, userLid, userName }) {
+  if (!groupId?.endsWith("@g.us") || !userLid) throw new Error("Contribuição disponível apenas para membros do grupo.");
+  if (isVipGroup(groupId)) throw new Error("Este grupo já está liberado.");
+  if (creatingGroupContributions.has(groupId)) {
+    throw new Error("Outra contribuição está sendo gerada para este grupo. Tente novamente em instantes.");
+  }
+
+  const { availableCents } = getGroupFundraiser(groupId);
+  if (availableCents < PIX_MINIMUM_CENTS) {
+    throw new Error("O valor da meta já foi coberto por PIX gerados. Aguarde a confirmação ou o vencimento.");
+  }
+  const remainingCents = availableCents - amountCents;
+  if (!Number.isInteger(amountCents) || amountCents < PIX_MINIMUM_CENTS || remainingCents < 0
+    || (remainingCents > 0 && remainingCents < PIX_MINIMUM_CENTS)) {
+    throw new Error(`Contribua com pelo menos R$ 1,00 e deixe no mínimo R$ 1,00 livre, ou pague todo o saldo de R$ ${formatBrl(availableCents / 100)}.`);
+  }
+
+  creatingGroupContributions.add(groupId);
+  try {
+    return await createPixCharge({
+      plan: 3,
+      customAmount: amountCents / 100,
+      customPlanName: "Vaquinha de figurinhas",
+      groupFundraiserId: groupId,
+      userLid,
+      remoteJid: groupId,
+      userName,
+    });
+  } catch (err) {
+    errorLog(`Erro ao criar contribuição para ${groupId}: ${err.message}`);
+    throw new Error("Não foi possível gerar o PIX. Tente novamente em instantes.");
+  } finally {
+    creatingGroupContributions.delete(groupId);
+  }
+}
+
+async function finishGroupContribution(groupId) {
+  const { missingCents } = getGroupFundraiser(groupId);
+  if (missingCents > 0 || isVipGroup(groupId)) return;
+
+  activateGroup(groupId);
+  addVipGroup(groupId, "executive");
+  if (!isVipGroup(groupId)) throw new Error("Não foi possível registrar o VIP do grupo.");
+
+  if (activeSocket) {
+    try {
+      await activeSocket.sendMessage(groupId, {
+        text: `🎉 A vaquinha atingiu *R$ ${formatBrl(GROUP_VIP_AMOUNT)}* em PIX confirmados. O venoyBOT está liberado neste grupo! Use */s* para figurinhas e */som* para figurinhas com áudio.`,
+      });
+    } catch (err) {
+      errorLog(`Falha ao avisar o grupo ${groupId} sobre a liberação: ${err.message}`);
+    }
+  }
 }
 
 /**
@@ -323,6 +404,16 @@ export function stopPaymentPoller() {
  * Executa uma rodada de verificação em todas as cobranças pendentes.
  */
 export async function pollPendingPayments() {
+  if (pollingPayments) return;
+  pollingPayments = true;
+  try {
+    await checkPendingPayments();
+  } finally {
+    pollingPayments = false;
+  }
+}
+
+async function checkPendingPayments() {
   if (activeSocket) {
     await processPendingVipInvites(activeSocket);
   }
@@ -332,7 +423,7 @@ export async function pollPendingPayments() {
     return;
   }
 
-  const remaining = [];
+  const processed = new Set();
 
   for (const item of pending) {
     try {
@@ -349,18 +440,27 @@ export async function pollPendingPayments() {
         statusData &&
         (statusData.status === "expired" ||
           statusData.status === "cancelled" ||
-          (item.expiresAt && new Date(item.expiresAt).getTime() < Date.now()));
+          (!item.groupFundraiserId && item.expiresAt && new Date(item.expiresAt).getTime() < Date.now()));
 
       if (isPaid) {
+        if (item.groupFundraiserId && (
+          statusData.id !== item.id || Math.round(Number(statusData.amount) * 100) !== Math.round(item.amount * 100)
+        )) {
+          throw new Error("Confirmação PIX divergente da contribuição registrada.");
+        }
         successLog(`🎉 Pagamento AtenasPay APROVADO! ID: ${item.id} | Plano: ${item.planName} | Usuário: ${item.userLid}`);
 
-        await handlePaymentApproved(item, statusData);
+        if (!item.groupFundraiserId) await handlePaymentApproved(item, statusData);
 
         saveCompletedPayment({
           ...item,
           status: "paid",
           paidAt: statusData.paid_at || new Date().toISOString(),
         });
+        if (item.groupFundraiserId) {
+          await finishGroupContribution(item.groupFundraiserId);
+        }
+        processed.add(item.id);
       } else if (isExpired) {
         infoLog(`Cobrança expirada ou cancelada: ID ${item.id}`);
         saveCompletedPayment({
@@ -368,16 +468,14 @@ export async function pollPendingPayments() {
           status: "expired",
           expiredAt: new Date().toISOString(),
         });
-      } else {
-        remaining.push(item);
+        processed.add(item.id);
       }
     } catch (err) {
       errorLog(`Erro ao consultar transação ${item.id}: ${err.message}`);
-      remaining.push(item);
     }
   }
 
-  savePendingPayments(remaining);
+  savePendingPayments(getPendingPayments().filter(({ id }) => !processed.has(id)));
 }
 
 /**

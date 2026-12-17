@@ -7,7 +7,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { DATABASE_DIR, PREFIX } from "../config.js";
+import { DATABASE_DIR } from "../config.js";
 import {
   getOfficialGroupId,
   getVipGroups,
@@ -16,7 +16,7 @@ import {
 import { getSafeGroupMetadata } from "./group-cache.js";
 import { getOnlyChatId, isActiveGroup } from "../utils/database.js";
 import { errorLog, infoLog, successLog } from "../utils/logger.js";
-import { buildFlashPromoMessage, isFlashPromoActive } from "./flash-promo.js";
+import { getDefaultAnnouncementMessage } from "./broadcast.js";
 
 const CONFIG_FILE = path.resolve(DATABASE_DIR, "auto-announcer.json");
 const EXTRA_GROUPS_FILE = path.resolve(DATABASE_DIR, "official-groups.json");
@@ -106,50 +106,7 @@ export function setAutoAnnouncerInterval(minutes) {
   return cfg;
 }
 
-/**
- * Anúncios Oficiais com o texto exato solicitado pelo criador:
- * Assine por R$ 7,99, contribua com o bot e tenha vitalício no privado
- * para criar figurinhas ilimitadas nos grupos oficiais com o nome VENOY.
- */
-export const ANNOUNCEMENT_MESSAGES = [
-  // 1. VenoyStore (completa) + Venoy Studio + VIP Vitalício
-  `🛒 *VENOYSTORE — LOJA DIGITAL AUTOMÁTICA*
-
-Assinaturas, streaming e ferramentas premium com *ativação imediata* e suporte no WhatsApp:
-• *Streaming & Música:* Netflix, Spotify, YouTube Premium e Disney+
-• *Criação & Edição:* Canva Pro, CapCut Pro e serviços digitais
-• ⭐ *+1.000 clientes satisfeitos* · Entrega automática via PIX
-
-🎨 *VENOY STUDIO — SITES, DESIGN & WEB*
-Precisa de um site profissional, landing page, identidade visual, design ou automação sob medida?
-🌐 https://venoystudio.online/
-
-🛍️ *Acesse a loja:* https://venoystore.sharpify.online/
-💡 Use *${PREFIX}venoystore* · VIP Privado *VITALÍCIO* (R$ 7,99): *${PREFIX}vip 1*`,
-
-  // 2. VIP Vitalício + VenoyStore & Venoy Studio
-  `💎 *VIP PRIVADO VITALÍCIO — R$ 7,99*
-
-Pague uma única vez (*R$ 7,99*) e libere o bot no privado para sempre:
-• Figurinhas ilimitadas (\`${PREFIX}s\`) e animadas com som (\`${PREFIX}som\`)
-• Comandos de Natal (\`${PREFIX}natal\`, \`${PREFIX}natal-perfil\`), IA e \`${PREFIX}to-video\`
-• Sem filas e sem limite diário
-
-🛒 *VenoyStore (Assinaturas e Streaming):* https://venoystore.sharpify.online/
-🎨 *Venoy Studio (Sites, Design & Serviços Web):* https://venoystudio.online/
-💬 Envie *${PREFIX}vip 1* para ativar via PIX`,
-
-  // 3. Venoy Studio (Web & Design) + VenoyStore (Entrega Automática)
-  `🚀 *VENOY STUDIO & VENOYSTORE*
-
-🎨 *Venoy Studio — Soluções Web & Design*
-Criação de sites profissionais, landing pages que convertem, design gráfico, sistemas web e automações personalizadas para o seu negócio.
-🌐 https://venoystudio.online/
-
-🛒 *VenoyStore — Assinaturas com Entrega Automática*
-Netflix, Spotify, YouTube Premium, Disney+, Canva Pro, CapCut Pro e muito mais com liberação imediata e +1.000 usuários atendidos!
-🛍️ https://venoystore.sharpify.online/ · Use \`${PREFIX}venoystore\``,
-];
+export const ANNOUNCEMENT_MESSAGES = [getDefaultAnnouncementMessage()];
 
 /**
  * Identifica rigorosamente os grupos oficiais que contenham "VENOY" ou "PATH" no nome,
@@ -244,10 +201,7 @@ export async function triggerAnnouncementNow(socket = activeSocket) {
 
   const cfg = readConfig();
   const index = (cfg.lastIndex || 0) % ANNOUNCEMENT_MESSAGES.length;
-  const messageText =
-    isFlashPromoActive() && index === 0
-      ? buildFlashPromoMessage(PREFIX)
-      : ANNOUNCEMENT_MESSAGES[index];
+  const messageText = ANNOUNCEMENT_MESSAGES[index];
 
   let sentCount = 0;
   for (const group of eligibleGroups) {
@@ -262,7 +216,7 @@ export async function triggerAnnouncementNow(socket = activeSocket) {
     }
   }
 
-    cfg.lastIndex = (index + 1) % ANNOUNCEMENT_MESSAGES.length;
+  cfg.lastIndex = (index + 1) % ANNOUNCEMENT_MESSAGES.length;
   cfg.lastTimestamp = Date.now();
   writeConfig(cfg);
 
