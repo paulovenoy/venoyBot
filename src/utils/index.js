@@ -85,6 +85,7 @@ export function extractDataFromMessage(webMessage) {
     extendedTextMessageText ||
     imageTextMessage ||
     videoTextMessage ||
+    rawMsg?.documentMessage?.caption ||
     interactiveReplyText ||
     "";
 
@@ -200,13 +201,24 @@ export function baileysIs(webMessage, context) {
   return !!getContent(webMessage, context);
 }
 
-export function getContent(webMessage, context) {
+export function getContent(webMessage, context, { includeQuoted = true } = {}) {
   const rawMsg =
     webMessage?.message?.ephemeralMessage?.message ||
     webMessage?.message?.viewOnceMessage?.message ||
     webMessage?.message?.viewOnceMessageV2?.message ||
     webMessage?.message?.documentWithCaptionMessage?.message ||
     webMessage?.message;
+  const messageType = `${context}Message`;
+  const mediaTypes = ["image", "video", "audio"];
+
+  const directContent = rawMsg?.[messageType] || webMessage?.message?.[messageType];
+  if (directContent) return directContent;
+
+  const document = rawMsg?.documentMessage;
+  if (mediaTypes.includes(context) && document?.mimetype?.startsWith(`${context}/`)) {
+    return document;
+  }
+  if (!includeQuoted) return null;
 
   const contextInfo =
     rawMsg?.extendedTextMessage?.contextInfo ||
@@ -216,41 +228,20 @@ export function getContent(webMessage, context) {
     rawMsg?.audioMessage?.contextInfo ||
     rawMsg?.documentMessage?.contextInfo ||
     rawMsg?.contextInfo;
-
+  const quoted = contextInfo?.quotedMessage;
   const quotedRaw =
-    contextInfo?.quotedMessage?.ephemeralMessage?.message ||
-    contextInfo?.quotedMessage?.viewOnceMessage?.message ||
-    contextInfo?.quotedMessage?.viewOnceMessageV2?.message ||
-    contextInfo?.quotedMessage?.documentWithCaptionMessage?.message ||
-    contextInfo?.quotedMessage;
-
-  const directContent =
-    rawMsg?.[`${context}Message`] ||
-    webMessage?.message?.[`${context}Message`];
-
-  if (directContent) return directContent;
-
-  const quotedContent =
-    quotedRaw?.[`${context}Message`] ||
-    contextInfo?.quotedMessage?.[`${context}Message`];
-
+    quoted?.ephemeralMessage?.message ||
+    quoted?.viewOnceMessage?.message ||
+    quoted?.viewOnceMessageV2?.message ||
+    quoted?.documentWithCaptionMessage?.message ||
+    quoted;
+  const quotedContent = quotedRaw?.[messageType] || quoted?.[messageType];
   if (quotedContent) return quotedContent;
 
-  // Suporte a mídia encapsulada em documentos (ex: documentMessage com mimetype image/ ou video/)
-  if (context === "image") {
-    if (rawMsg?.documentMessage?.mimetype?.startsWith("image/")) return rawMsg.documentMessage;
-    if (quotedRaw?.documentMessage?.mimetype?.startsWith("image/")) return quotedRaw.documentMessage;
-  }
-  if (context === "video") {
-    if (rawMsg?.documentMessage?.mimetype?.startsWith("video/")) return rawMsg.documentMessage;
-    if (quotedRaw?.documentMessage?.mimetype?.startsWith("video/")) return quotedRaw.documentMessage;
-  }
-  if (context === "audio") {
-    if (rawMsg?.documentMessage?.mimetype?.startsWith("audio/")) return rawMsg.documentMessage;
-    if (quotedRaw?.documentMessage?.mimetype?.startsWith("audio/")) return quotedRaw.documentMessage;
-  }
-
-  return null;
+  const quotedDocument = quotedRaw?.documentMessage;
+  return mediaTypes.includes(context) && quotedDocument?.mimetype?.startsWith(`${context}/`)
+    ? quotedDocument
+    : null;
 }
 
 export async function downloadImageMessage(message, context = "image", timeoutMs = 25000) {
@@ -296,7 +287,8 @@ export async function download(webMessage, fileName, context, extension, timeout
   });
 
   const downloadTask = (async () => {
-    const stream = await downloadContentFromMessage(content, context);
+    const mediaType = content === getContent(webMessage, "document") ? "document" : context;
+    const stream = await downloadContentFromMessage(content, mediaType);
     const chunks = [];
     for await (const chunk of stream) {
       chunks.push(chunk);

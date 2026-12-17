@@ -15,7 +15,7 @@ import {
   TEMP_DIR,
 } from "../config.js";
 import { getGroupBranding } from "../utils/database.js";
-import { getRandomName, getRandomNumber, onlyNumbers } from "../utils/index.js";
+import { getContent, getRandomName, getRandomNumber, onlyNumbers } from "../utils/index.js";
 import { checkMediaDuplicate, getMediaFingerprint } from "./media-dedup.js";
 import { isBotOwner } from "../middlewares/index.js";
 import { isVipGroup, isVipUser } from "./access-control.js";
@@ -477,9 +477,10 @@ export async function createSticker(paramsHandler) {
       )
     );
 
+    const isGif = isImage && getContent(webMessage, "image")?.mimetype === "image/gif";
     const webpBuffer = await convertMediaToStickerBuffer({
-      isImage,
-      isVideo,
+      isImage: isImage && !isGif,
+      isVideo: isVideo || isGif,
       inputPath,
       seconds,
       metadata,

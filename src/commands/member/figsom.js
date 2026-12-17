@@ -183,7 +183,7 @@ export default {
     }
 
     // 1. Tenta baixar áudio citado se houver
-    const quotedAudio = await downloadQuotedAudio(webMessage);
+    const quotedAudio = isVideo ? null : await downloadQuotedAudio(webMessage);
     const hasAudio = !!quotedAudio;
 
     if (!isVideo && !isImage && !isSticker && !hasAudio) {
@@ -228,7 +228,7 @@ export default {
             ? Math.min(Math.max(rawSeconds, 1), 30)
             : 30;
 
-                maxDuration = audioDuration;
+        maxDuration = audioDuration;
 
         // Sticker animado: até 15s, mantendo qualidade/límite WhatsApp
         const videoDuration = Math.min(audioDuration, 15);

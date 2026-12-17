@@ -67,7 +67,7 @@ import {
   muteMember,
 } from "./database.js";
 import { addWarn, getWarnLimit } from "./warnSystem.js";
-import { findCommandImport, formatSecondsToMinutesAndSeconds, matchesOnlyChat } from "./index.js";
+import { findCommandImport, formatSecondsToMinutesAndSeconds, getContent, matchesOnlyChat } from "./index.js";
 import { errorLog, infoLog, successLog, warningLog } from "./logger.js";
 import {
   applyHumanizedDelay,
@@ -240,6 +240,27 @@ export async function dynamicCommand(paramsHandler, startProcess) {
       }
       paramsHandler.fullMessage = activeBatch.fullMessage;
       paramsHandler.isMediaBatch = true;
+    }
+  }
+
+  if (!isGroupChat && !fromMe && !prefix) {
+    const media = webMessage?.message?.ephemeralMessage?.message || webMessage?.message;
+    const video = getContent(webMessage, "video", { includeQuoted: false });
+    const image = getContent(webMessage, "image", { includeQuoted: false });
+    const viewOnce = media?.viewOnceMessage || media?.viewOnceMessageV2
+      || media?.viewOnceMessageV2Extension || video?.viewOnce || image?.viewOnce;
+
+    if (!viewOnce && (video || image)) {
+      commandName = video ? "figsom" : "sticker";
+      prefix = getPrefix(remoteJid);
+      Object.assign(paramsHandler, {
+        commandName,
+        prefix,
+        args: [],
+        isVideo: !!video,
+        isImage: !video && !!image,
+        isSticker: false,
+      });
     }
   }
 
