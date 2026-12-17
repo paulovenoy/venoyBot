@@ -6,7 +6,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { DATABASE_DIR, NIGHT_MODE_ENABLED, NIGHT_MODE_END_HOUR, NIGHT_MODE_START_HOUR, OWNER_LID, PREFIX } from "../config.js";
+import { DATABASE_DIR, GROUP_VIP_AMOUNT, NIGHT_MODE_ENABLED, PRIVATE_VIP_AMOUNT, NIGHT_MODE_END_HOUR, NIGHT_MODE_START_HOUR, OWNER_LID, PREFIX } from "../config.js";
 import { isBotOwner } from "../middlewares/index.js";
 import { activateGroup } from "../utils/database.js";
 import { formatCommand, onlyNumbers } from "../utils/index.js";
@@ -1363,24 +1363,12 @@ export function isFreeGroupCommand(cmdName) {
   return FREE_GROUP_COMMANDS.has(formatted) || FREE_GROUP_COMMANDS.has(cmdName.toLowerCase());
 }
 
-// Mensagem informativa ao tentar criar figurinha em grupo onde a criação está bloqueada
-export const STICKER_RESTRICTED_MESSAGE = `⚠️ *CRIAÇÃO DE FIGURINHAS BLOQUEADA NESTE GRUPO!* ⚠️
+export const STICKER_RESTRICTED_MESSAGE = `🔒 *CRIAÇÃO DE FIGURINHAS BLOQUEADA NESTE GRUPO*
 
-A criação de figurinhas foi desativada neste grupo para economizar servidores e manter a velocidade.
+O comando */som* é liberado quando o grupo ativa o *VIP Grupo de R$ ${formatBrl(GROUP_VIP_AMOUNT)}*.
+👥 Para dividir por PIX, envie */vakinha* aqui no grupo. Para contribuir, use */vakinha 5,00* com o valor desejado. A liberação é automática quando os PIX confirmados atingem a meta.
 
-👑 *ACESSO VIP — FIGURINHAS ILIMITADAS:*
-No Privado (PV) e no Grupo VIP Oficial a criação de figurinhas normais, animadas e com som (*\/som*) é *100% liberada e ilimitada* para assinantes VIP!
-
-💥 *PLANOS COM ATIVAÇÃO IMEDIATA:*
-• *VIP Privado Vitalício:* R$ 6,99 (Pagamento Único Vitalício!)
-• *VIP Privado + Grupo Oficial + Benefícios:* R$ 13,99
-• *VIP Bot no seu Grupo:* R$ 29,90
-
-💳 *COMO ASSINAR:*
-🌐 *Opção 1 — Pelo Site Oficial:* https://venoystickers.netlify.app/
-⚡ *Opção 2 — Via PIX na hora:* Envie *\/vip* aqui no chat para gerar seu QR Code PIX imediato!
-
-💡 *Recursos Grátis Liberados Aqui:* Piadas (*\/piada*), IA (*\/venoy*), conversas e brincadeiras continuam liberadas para todo mundo! 🎭`;
+💎 Para usar */som* no privado, envie */vip 1* ao bot. O VIP Privado vitalício custa *R$ ${formatBrl(PRIVATE_VIP_AMOUNT)}* em pagamento único.`;
 
 // Cache temporário para não disparar mensagem repetida toda hora (cooldown de 2 minutos)
 const vipCooldownCache = new Map();

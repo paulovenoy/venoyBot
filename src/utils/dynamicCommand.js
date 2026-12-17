@@ -133,7 +133,13 @@ export async function dynamicCommand(paramsHandler, startProcess) {
     await handleGroupFundraiser(paramsHandler);
     return;
   }
-  if (isGroupChat ? !isVipGroup(remoteJid) : !isPrivateBotChat(remoteJid)) return;
+  if (isGroupChat && !isVipGroup(remoteJid)) {
+    if (commandName === "som" && verifyPrefix(prefix, remoteJid)) {
+      await sendReply(STICKER_RESTRICTED_MESSAGE);
+    }
+    return;
+  }
+  if (!isGroupChat && !isPrivateBotChat(remoteJid)) return;
 
   const chatIsActive = () => isBotChatActive(remoteJid, webMessage?.key?.remoteJidAlt || userPhone);
   if (!chatIsActive()) {

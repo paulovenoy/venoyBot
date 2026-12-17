@@ -15,6 +15,7 @@ import {
   pollPendingPayments,
   stopPaymentPoller,
 } from "../services/payment-atenaspay.js";
+import { onMessagesUpsert } from "../middlewares/onMesssagesUpsert.js";
 import { isActiveGroup } from "../utils/database.js";
 import { dynamicCommand } from "../utils/dynamicCommand.js";
 
@@ -78,6 +79,33 @@ test("confirma contribuições isoladas por grupo e libera apenas ao atingir R$ 
   const dispatch = { remoteJid: groupId, userLid, prefix: "/", sendReply: async (text) => attemptedReplies.push(text) };
   await dynamicCommand({ ...dispatch, commandName: "s", fullMessage: "/s" });
   assert.equal(attemptedReplies.length, 0);
+
+  const sentMessages = [];
+  const socket = { sendMessage: async (jid, content) => sentMessages.push({ jid, ...content }) };
+  const groupMessage = (id, message) => ({
+    key: { remoteJid: groupId, participant: userLid, id },
+    message,
+  });
+  await onMessagesUpsert({
+    socket,
+    messages: [
+      groupMessage("plain-som", { conversation: "som" }),
+      groupMessage("sticker-command", { conversation: "/s" }),
+      groupMessage("text-som", { conversation: "/som" }),
+      groupMessage("media-som", { videoMessage: { caption: "/som" } }),
+    ],
+    startProcess: Date.now(),
+  });
+  assert.equal(sentMessages.length, 2);
+  for (const { jid, text } of sentMessages) {
+    assert.equal(jid, groupId);
+    assert.match(text, /BLOQUEADA NESTE GRUPO/);
+    assert.match(text, /R\$ 29,90/);
+    assert.match(text, /\/vakinha/);
+    assert.match(text, /R\$ 6,99/);
+  }
+  assert.equal(transactions.size, 2, "O aviso não gera cobrança PIX");
+
   assert.equal((await checkChatAccess({ remoteJid: groupId, userLid, fromMe: true })).allowed, false);
   assert.equal((await checkChatAccess({ remoteJid: userLid, userLid })).allowed, false);
   await dynamicCommand({ ...dispatch, commandName: "vakinha", fullMessage: "/vakinha", args: [] });

@@ -17,7 +17,6 @@ import {
 import { loadCommonFunctions } from "../utils/loadCommonFunctions.js";
 import { errorLog, infoLog } from "../utils/logger.js";
 import { isVipGroup } from "../services/access-control.js";
-import { isGroupFundraiserCommand } from "../services/group-fundraiser.js";
 import { trackKnownChat } from "../services/broadcast.js";
 import { recordChatActivity } from "../services/auto-cleaner.js";
 import { isSocietySender } from "../services/society-contacts.js";
@@ -93,9 +92,7 @@ export async function onMessagesUpsert({ socket, messages, startProcess }) {
         if (!webMessage.message) continue;
         trackKnownChat({ remoteJid });
         const params = loadCommonFunctions({ socket, webMessage });
-        if (params && isGroupFundraiserCommand(params)) {
-          await dynamicCommand(params, startProcess);
-        }
+        if (params) await dynamicCommand(params, startProcess);
         continue;
       }
       const chatActive = isBotChatActive(remoteJid, remoteJidAlt);
