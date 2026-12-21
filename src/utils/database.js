@@ -788,6 +788,7 @@ export function getGroupBadWords(groupId) {
     active: isActiveBadWordsGroup(groupId),
     words,
     globalWords,
+    discussions: entry.discussions === true,
     useGlobal,
     action,
     customMessage: typeof entry.customMessage === 'string' ? entry.customMessage : '',
@@ -818,6 +819,7 @@ export function setGroupBadWords(groupId, payload = {}) {
 
   configs[groupId] = {
     words: nextWords,
+    discussions: payload.discussions ?? current.discussions ?? false,
     action: nextAction,
     useGlobal: nextUseGlobal,
     customMessage: nextCustomMessage,

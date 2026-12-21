@@ -1,176 +1,36 @@
 <div align="center">
 
-<img src="./assets/images/venoy-bot.png" alt="Venoy Bot" width="760" />
+<img src="./assets/images/venoy-bot.png" alt="VenoyBot · Venoy Studio" width="760" />
 
-# 🔵 VenoyBot V2
+# 💙 VenoyBot
 
-**Bot multifuncional de WhatsApp com Baileys v7, figurinhas com som nativo, menu interativo, moderação avançada, VIP/PIX e Painel Executivo Web.**
+**Figurinhas, moderação e comandos de IA para grupos de WhatsApp.**
 
-[![Versão](https://img.shields.io/badge/Versão-7.11.0-0066FF?style=for-the-badge&labelColor=05080F)](https://github.com/paulovenoy/venoyBot)
-[![Node.js](https://img.shields.io/badge/Node.js-22%2B-10B981?style=for-the-badge&logo=node.js&logoColor=white&labelColor=05080F)](https://nodejs.org)
-[![Baileys](https://img.shields.io/badge/Baileys-v7-0EA5E9?style=for-the-badge&logo=whatsapp&logoColor=white&labelColor=05080F)](https://github.com/WhiskeySockets/Baileys)
-[![Licença](https://img.shields.io/badge/Licença-ISC-64748B?style=for-the-badge&labelColor=05080F)](./LICENSE)
+[![Node.js](https://img.shields.io/badge/Node.js-22.8%2B-3485FF?style=for-the-badge&logo=node.js&logoColor=white&labelColor=090F20)](https://nodejs.org/)
+[![Baileys](https://img.shields.io/badge/Baileys-v7-0066FF?style=for-the-badge&logo=whatsapp&logoColor=white&labelColor=090F20)](https://github.com/WhiskeySockets/Baileys)
 
-<br/>
-
-[✨ Recursos](#-recursos) • [🚀 Instalação](#-instalação) • [☁️ VPS](#️-deploy-na-vps) • [🛍️ VenoyStore](#️-venoystore) • [📁 Estrutura](#-estrutura-do-projeto) • [🧪 Testes](#-testes-e-manutenção)
+[Instalação](#instalação) · [Comandos](#comandos) · [Moderação](#moderação) · [Manutenção](#manutenção)
 
 </div>
 
----
+## Instalação
 
-## 📌 Visão Geral
-
-O **VenoyBot V2** é um bot de WhatsApp construído sobre **Node.js (ESM)** + **Baileys v7**, com arquitetura modular por arquivos. Cada comando é isolado em seu próprio módulo, com permissões automáticas por diretório:
-
-| Camada | Caminho | Função |
-|:--|:--|:--|
-| 👑 Owner | `src/commands/owner/` | Dono: `/reiniciar`, `/on`, `/off`, `/exec`, `/aviso`, `/add-vip`, `/painel-web` |
-| 🛡️ Admin | `src/commands/admin/` | Moderação: `/ban`, `/promover`, `/mute`, `/warn`, `/antipalavrao`, `/anti-link`, `/welcome` |
-| 👥 Member | `src/commands/member/` | +200 comandos: figurinhas, IA, downloads, economia, jogos, utilidades, canvas |
-
----
-
-## ✨ Recursos
-
-<table>
-<tr>
-<td width="50%">
-
-### 🎛️ Menu & UX
-- Menu interativo por botões (`/menu`)
-- Ajuda por comando (`/ajuda <comando>`)
-- Navegação por categorias via `nativeFlowMessage`
-
-### 🎭 Figurinhas
-- `/som` figurinha com áudio nativo (até 30s)
-- `/s`, `/to-video`, `/to-image`, `/to-mp3`, `/to-gif`
-- `/rename`, `/pack`, `/padd`, `/attp`, `/brat`, `/ttp`
-- `/fake-chat`
-
-### 🛡️ Moderação
-- `/antipalavrao` por grupo (lista própria)
-- Ações: `delete`, `warn`, `mute`, `remove`
-- `/anti-link`, `/welcome`, `/abrir`, `/fechar`
-- Normalização de acentos no filtro
-
-</td>
-<td width="50%">
-
-### 🤖 Inteligência Artificial
-- `/venoy`, `/gemini`, `/gpt-5-mini`
-- `/resumir`, `/flux`, `/ia-sticker`
-
-### 📥 Downloads & Mídia
-- `/tik-tok`, `/instagram`, `/facebook`
-- `/pinterest`, `/play-audio`, `/play-video`
-- `/yt-mp3`, `/yt-mp4`
-
-### 💰 Economia & Jogos
-- vCoins: `/perfil`, `/saldo`, `/daily`, `/trabalhar`
-- `/minerar`, `/cacaniquel`, `/loja`, `/rank`
-- `/quiz`, `/ship`, `/enquete`
-
-</td>
-</tr>
-</table>
-
-### 🧰 Utilidades
-`/github` • `/letra` • `/dicionario` • `/voz` • `/clima` • `/dolar` • `/qrcode` • `/traduzir` • `/cep` • `/pokemon` • `/anime` • `/horoscopo`
-
----
-
-## 🛍️ VenoyStore
-
-<div align="center">
-
-**Loja oficial do Venoy:** [venoystore.sharpify.online](https://venoystore.sharpify.online/)
-
-</div>
-
-- ⚡ **Entrega automática**
-- 👥 **+1000 usuários satisfeitos**
-- 🎬 Assinaturas, streaming e serviços digitais
-- 🤖 Comando no bot: `/venoystore` (aliases: `/loja`, `/store`)
-- 📢 Anúncios automáticos do bot incluem botão/link da loja
-
----
-
-## 🖥️ Painel Executivo Web
-
-Ao iniciar o bot, o painel fica disponível em `http://localhost:3000`:
-
-- 📊 **Visão geral**: conexão, uptime, RAM, grupos ativos, membros alcançados
-- 👥 **Gestão de grupos**: foto, nome, prefixo, pack/autor, welcome, anti-link, auto-sticker, only-admin
-- 🚫 **Antipalavrão por grupo**: lista própria, importação PT-BR, ação automática, mensagem custom
-- 💎 **Usuários/VIP**: foto, status VIP, plano, carteira, banco, nível, XP, conquistas
-- 📣 **Comunicação & Ops**: transmissões, logs ao vivo, backup JSON (`/api/system/backup`)
-
----
-
-## 🚀 Instalação
-
-### Pré-requisitos
-
-- **Node.js** `>= 22.8.0`
-- **FFmpeg** no `PATH` (stickers, áudio e vídeo)
-- **Git**
-
-### 💻 Windows / VPS Windows
-
-No PowerShell, dentro da pasta clonada do projeto:
+No Windows, execute no PowerShell. O instalador verifica Git, Node.js 22.8+ e FFmpeg, instala as dependências e inicia o bot com PM2.
 
 ```powershell
 git clone https://github.com/paulovenoy/venoyBot.git
 cd venoyBot
 .\install.ps1
-```
-
-O instalador verifica Node.js >= 22.8.0, Git e FFmpeg, instala as dependências com `npm ci` e inicia o processo `venoy-bot` no PM2. Algumas instalações exigem PowerShell como administrador. Use `pm2 logs venoy-bot` para escanear o QR Code. Trocar o número: `npm run trocar-numero`.
-
-### 🎛️ Gerenciar com dois cliques
-
-- `iniciar-venoyBot.bat`: inicia o bot ou reinicia o processo já cadastrado e salva a lista do PM2.
-- `comandos-venoyBot.bat`: menu para status, logs, reiniciar, iniciar, parar, remover, salvar e monitorar.
-
-Os dois scripts usam a própria pasta como diretório do bot, inclusive em caminhos com espaços e colchetes, como `D:\[VENOY]\[Venoy Studio]\venoyBot`. Node.js, PM2 e dependências devem estar instalados. O processo executa `src/index.js`.
-
-## ☁️ Deploy na VPS
-
-### Enviar alterações ao GitHub
-
-No computador de desenvolvimento:
-
-```powershell
-.\deploy-vps.ps1 -Message "chore: atualiza VenoyBot" -SkipSsh
-```
-
-Para atualizar também uma VPS Windows por SSH, copie `.vps-deploy.example.json` para `.vps-deploy.json` e configure host, usuário, porta e caminho real da instalação. A VPS precisa ter o servidor OpenSSH configurado. Execute `.\deploy-vps.ps1`. A configuração local é ignorada pelo Git.
-
-### Atualizar na VPS Windows
-
-No PowerShell, dentro da pasta do bot:
-
-```powershell
-git pull --ff-only origin main
-if ($LASTEXITCODE -eq 0) { .\install.ps1 -Update }
-```
-
-O modo `-Update` busca o código, instala os pacotes do lockfile e reinicia o PM2. Se houver conflito com alterações locais, interrompe a atualização para que você resolva antes de continuar. Também é possível enviar `/atualizar` pelo WhatsApp como dono do bot.
-
-```powershell
 pm2 logs venoy-bot
-pm2 restart venoy-bot
-pm2 stop venoy-bot
-pm2 save
 ```
 
----
+Escaneie o QR Code pelo WhatsApp. O painel web fica em `http://localhost:3000`.
 
-### 📱 Termux (Android)
+<details>
+<summary>Instalar no Android com Termux</summary>
 
 ```sh
-pkg update -y && pkg upgrade -y && pkg install git nodejs-lts ffmpeg -y
+pkg install git nodejs-lts ffmpeg
 termux-setup-storage
 git clone https://github.com/paulovenoy/venoyBot.git
 cd venoyBot
@@ -178,66 +38,46 @@ npm install
 npm start
 ```
 
----
+</details>
 
-## 📁 Estrutura do Projeto
+## Comandos
 
-```text
-venoyBot/
-├── 📂 assets/
-│   ├── images/              # Imagens e banner
-│   └── stickers/            # Figurinhas base
-├── 📂 database/             # Persistência local JSON (runtime, ignorada no git)
-├── 📂 scripts/              # Verificação e limpeza
-├── 📂 src/
-│   ├── commands/
-│   │   ├── admin/           # Moderação de grupos
-│   │   ├── member/          # Comandos públicos
-│   │   └── owner/           # Comandos do dono
-│   ├── middlewares/         # Processamento de mensagens/eventos
-│   ├── panel/               # Painel Executivo Web (HTTP/API/UI)
-│   ├── services/            # Stickers, PIX, IA, cache, sub-bots
-│   ├── test/                # Testes automatizados
-│   ├── utils/               # Loader, DB, menu interativo, logger
-│   ├── config.js            # Configurações principais
-│   ├── index.js             # Entrada
-│   └── menu.js              # Catálogo/formatação do menu
-├── install.ps1              # Instalação e atualização Windows (-Update)
-├── deploy-vps.ps1           # Publicação GitHub e deploy SSH Windows
-├── iniciar-venoyBot.bat     # Iniciar/reiniciar com PM2
-├── comandos-venoyBot.bat    # Menu de gerenciamento PM2
-├── package.json
-└── README.md
-```
+Abra `/menu` no WhatsApp ou consulte `/ajuda <comando>` para ver como usar cada recurso.
 
----
+| Recurso | Comandos |
+|:--|:--|
+| Figurinhas e mídia | `/s`, `/som`, `/to-image`, `/to-video` |
+| Administração do grupo | `/warn`, `/mute`, `/anti-link`, `/antipalavrao` |
+| IA e downloads | `/venoy`, `/resumir`, `/instagram`, `/yt-mp3` |
+| Economia, VIP e loja | `/perfil`, `/saldo`, `/vip`, `/venoystore` |
 
-## 🧪 Testes e Manutenção
+## Moderação
 
-```bash
-# Suíte completa
-npm test
+Um administrador pode configurar o filtro em cada grupo. Para remover membros, o bot também precisa ser administrador.
 
-# Testes unitários (Node Test Runner)
-npm run test:all
+| Comando | Efeito |
+|:--|:--|
+| `/antipalavrao discussao on` | Ativa o filtro e a remoção por ofensas recíprocas. |
+| `/antipalavrao add expressão 1, expressão 2` | Ensina palavras ou frases ao filtro deste grupo. |
+| `/antipalavrao del expressão 1` | Esquece uma expressão cadastrada. |
+| `/antipalavrao acao delete` | Define a ação para um termo cadastrado. Também aceita `warn`, `mute` e `remove`. |
+| `/antipalavrao lista` | Mostra as expressões do grupo e as regras ativas. |
+| `/antipalavrao discussao off` | Desliga a remoção por discussão. Para desligar todo o filtro, use `/antipalavrao off`. |
 
-# Limpar temporários
-npm run clean
-```
+O modo discussão reconhece provocações em português informal. Se duas pessoas usam **Responder** e cada uma envia uma ofensa à outra em até três minutos, o bot tenta remover as duas. Ele avalia o texto escrito por cada autor e confere os cargos antes da remoção. A regra individual de palavras cadastradas continua valendo, inclusive na primeira mensagem.
 
----
+### Figurinhas com teor sexual
 
-## 📜 Licença
+Use `/anti-sticker sexual on` para analisar as figurinhas recebidas no grupo e `/anti-sticker sexual off` para desligar. O bot roda o modelo NSFWJS localmente e examina até três quadros de cada animação. Quando a classificação ultrapassa o limite de confiança, tenta apagar a figurinha e remover o autor. Depois de confirmar a remoção, envia “Hahah, aqui não, tenta em outro grupo, palhaço <3”.
 
-Este projeto pertence à **Venoy Studio** (Paulo Venoy) e é distribuído sob a licença **ISC**.  
-Consulte [LICENSE](./LICENSE) para mais detalhes.
+O classificador pode errar ou deixar conteúdo passar entre os quadros analisados. Se a análise falhar, a mensagem segue o fluxo normal do grupo. O comando `/anti-sticker 1` continua disponível para bloquear todas as figurinhas.
 
-<div align="center">
+## Manutenção
 
-**🔵 VenoyBot V2** — feito com foco em performance, automação e experiência premium no WhatsApp.
+- **Atualizar no Windows** — execute `.\install.ps1 -Update` na pasta do projeto ou envie `/atualizar` como dono do bot.
+- **Gerenciar o processo** — use `iniciar-venoyBot.bat` para iniciar ou reiniciar e `comandos-venoyBot.bat` para consultar o status e os logs.
+- **Atualizar uma VPS por SSH** — preencha uma cópia de `.vps-deploy.example.json` com o nome `.vps-deploy.json` e execute `.\deploy-vps.ps1`.
+- **Liberar grupos temporariamente** — envie `/liberar-grupos 24h` no privado como dono. Consulte o prazo com `/liberar-grupos status`.
+- **Testar** — execute `npm test` para a suíte do bot ou `node --test src/test/discussions.test.js` para a moderação de discussões.
 
-</div>
-
-### Liberação temporária nos grupos
-
-No privado do bot, o dono pode enviar `/liberar-grupos 24h` para liberar os recursos de grupo por 24 horas. O comando aceita minutos (`30m`), horas (`24h`) e dias (`7d`). Um novo prazo conta a partir do envio. Consulte com `/liberar-grupos status` ou encerre com `/liberar-grupos off`. O prazo persiste após reiniciar. Grupos desligados explicitamente pelo painel ou por comando continuam desligados. As conversas privadas seguem os planos habituais.
+Venoy Studio · [Licença ISC](./LICENSE)

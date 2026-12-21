@@ -47,6 +47,8 @@ import { registerMediaBatch, getActiveMediaBatch } from "../services/media-batch
 import { recordCommandUsage } from "../services/economy.js";
 import { askVenoyAI } from "../services/venoy-ai.js";
 import { processGroupChatter } from "../services/group-chatter.js";
+import { isHostileReply, removeModeratedMembers, trackReply } from "../services/discussions.js";
+import { isSexualSticker } from "../services/sticker-moderation.js";
 import { getActiveTargetGroupForUser } from "../services/group-admin-bridge.js";
 import { menuMessage, quickWelcomeMenu } from "../menu.js";
 import { sendInteractivePrivateOffer } from "./interactive-menu.js";
@@ -61,6 +63,7 @@ import {
   isActiveAutoStickerGroup,
   isActiveBadWordsGroup,
   isActiveGroup,
+  isActiveGroupRestriction,
   isActiveOnlyAdmins,
   isBlockStickersGroup,
   isBotChatActive,
@@ -266,6 +269,35 @@ export async function dynamicCommand(paramsHandler, startProcess) {
 
   const activeGroup = isActiveGroup(remoteJid);
 
+  const sticker = getContent(webMessage, "sticker", { includeQuoted: false });
+  if (sticker && isGroupChat && activeGroup && !isOwner && userLid && userLid !== BOT_LID
+      && isActiveGroupRestriction(remoteJid, "sexual-sticker")
+      && !(await isAdmin({ remoteJid, userLid, socket }))) {
+    let sexual = false;
+    try {
+      sexual = await isSexualSticker(sticker);
+    } catch (error) {
+      warningLog(`Análise de figurinha indisponível: ${error.message}`);
+    }
+    if (sexual && isActiveGroupRestriction(remoteJid, "sexual-sticker") && chatIsActive()) {
+      try {
+        await socket.sendMessage(remoteJid, { delete: webMessage.key });
+      } catch (error) {
+        warningLog(`Falha ao apagar figurinha: ${error.message}`);
+      }
+      let removed = 0;
+      try {
+        removed = await removeModeratedMembers(socket, remoteJid, [userLid], isBotOwner);
+      } catch (error) {
+        warningLog(`Falha ao remover autor da figurinha: ${error.message}`);
+      }
+      await socket.sendMessage(remoteJid, { text: removed
+        ? "Hahah, aqui não, tenta em outro grupo, palhaço <3"
+        : "Figurinha sinalizada pelo filtro. A remoção do autor não foi confirmada." });
+      return;
+    }
+  }
+
   // 🛡️ Anti-link e Anti-Spam/Golpes:
   // - Links de convite (grupo/canal WhatsApp, Discord, Telegram) quando anti-link está ativo
   // - Links de spam/"convide amigos"/"ganhe dinheiro falso" (ex: tiktok.com/d/..., cofrinho, tigrinho) em qualquer grupo ativo
@@ -329,6 +361,28 @@ export async function dynamicCommand(paramsHandler, startProcess) {
   ) {
     if (!(await isAdmin({ remoteJid, userLid, socket }))) {
       const badWordCheck = containsBadWordForGroup(remoteJid, fullMessage);
+      if (badWordCheck.config.discussions && paramsHandler.isReply && !prefix
+          && isHostileReply(fullMessage, badWordCheck.config)) {
+        const authors = trackReply({
+          group: remoteJid,
+          sender: userLid,
+          target: paramsHandler.replyLid,
+          timestamp: msgTimestamp > 1e11 ? msgTimestamp / 1000 : msgTimestamp,
+          revision: badWordCheck.config.updatedAt,
+        });
+        if (authors) {
+          let removed = 0;
+          try {
+            removed = await removeModeratedMembers(socket, remoteJid, authors, isBotOwner);
+          } catch (error) {
+            warningLog(`Falha ao moderar discussão: ${error.message}`);
+          }
+          await sendReply(removed
+            ? `Discussão com ofensas recíprocas. Remoções confirmadas: ${removed}.`
+            : "Discussão com ofensas recíprocas. Nenhuma remoção confirmada. Verifique as permissões do bot.");
+          return;
+        }
+      }
       if (badWordCheck.matched) {
         try {
           await socket.sendMessage(remoteJid, {

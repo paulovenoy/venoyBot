@@ -141,7 +141,7 @@ const CATEGORY_COMMANDS = {
     ["rebaixar", "Rebaixar admin"],
     ["hidetag", "Marcar todos os membros"],
     ["anti-link", "Bloquear convites e links"],
-    ["anti-sticker", "Bloquear figurinhas"],
+    ["anti-sticker", "Bloquear figurinhas ou filtrar conteúdo sexual"],
     ["anti-audio", "Bloquear áudios"],
     ["anti-video", "Bloquear vídeos"],
     ["anti-image", "Bloquear imagens"],
