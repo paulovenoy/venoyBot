@@ -1,11 +1,10 @@
+import { normalizePhrase } from "./profanity.js";
 import NodeCache from "node-cache";
 import { storeBounded } from "../utils/bounded-cache.js";
 
 const windowSeconds = 180;
 const limit = 4096;
 const replies = new NodeCache({ stdTTL: windowSeconds, maxKeys: limit });
-const normalize = text => String(text || "").normalize("NFD")
-  .replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const cleanJid = jid => String(jid || "").replace(/:\d+@/, "@");
 
 const provocations = [
@@ -16,15 +15,10 @@ const provocations = [
   /^(?:(?:vc|voce|tu|ce) (?:e|eh) (?:um[a]? )?|seu |sua )?(?:fdp|vsf|tnc|filh[oa] da puta|idiota|imbecil|babaca|otari[oa]|arrombad[oa]|cuzao)$/,
 ];
 
-export function isHostileReply(text, config) {
-  const normalized = normalize(text);
-  if (provocations.some(pattern => pattern.test(normalized))) return true;
-  const terms = config.useGlobal ? [...config.words, ...config.globalWords] : config.words;
-  const padded = " " + normalized + " ";
-  return terms.some(term => {
-    const phrase = normalize(term);
-    return phrase && padded.includes(" " + phrase + " ");
-  });
+export function isHostileReply(text, { matched }) {
+  const normalized = normalizePhrase(text);
+  if (/\b(?:para|pare|parem) de (?:chamar|xingar|falar)\b/.test(normalized)) return false;
+  return matched || provocations.some(pattern => pattern.test(normalized));
 }
 
 export function trackReply({ group, sender, target, timestamp, revision }, now = Date.now() / 1000) {

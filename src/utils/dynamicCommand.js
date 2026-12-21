@@ -61,9 +61,7 @@ import {
   isActiveAntiLinkGroup,
   isActiveAutoResponderGroup,
   isActiveAutoStickerGroup,
-  isActiveBadWordsGroup,
   isActiveGroup,
-  isActiveGroupRestriction,
   isActiveOnlyAdmins,
   isBlockStickersGroup,
   isBotChatActive,
@@ -271,7 +269,6 @@ export async function dynamicCommand(paramsHandler, startProcess) {
 
   const sticker = getContent(webMessage, "sticker", { includeQuoted: false });
   if (sticker && isGroupChat && activeGroup && !isOwner && userLid && userLid !== BOT_LID
-      && isActiveGroupRestriction(remoteJid, "sexual-sticker")
       && !(await isAdmin({ remoteJid, userLid, socket }))) {
     let sexual = false;
     try {
@@ -279,7 +276,7 @@ export async function dynamicCommand(paramsHandler, startProcess) {
     } catch (error) {
       warningLog(`Análise de figurinha indisponível: ${error.message}`);
     }
-    if (sexual && isActiveGroupRestriction(remoteJid, "sexual-sticker") && chatIsActive()) {
+    if (sexual && chatIsActive()) {
       try {
         await socket.sendMessage(remoteJid, { delete: webMessage.key });
       } catch (error) {
@@ -352,17 +349,17 @@ export async function dynamicCommand(paramsHandler, startProcess) {
   if (
     isGroupChat &&
     activeGroup &&
-    isActiveBadWordsGroup(remoteJid) &&
     !fromMe &&
     !isOwner &&
     userLid &&
     userLid !== BOT_LID &&
     fullMessage
   ) {
-    if (!(await isAdmin({ remoteJid, userLid, socket }))) {
-      const badWordCheck = containsBadWordForGroup(remoteJid, fullMessage);
-      if (badWordCheck.config.discussions && paramsHandler.isReply && !prefix
-          && isHostileReply(fullMessage, badWordCheck.config)) {
+    const badWordCheck = containsBadWordForGroup(remoteJid, fullMessage);
+    const hostileReply = paramsHandler.isReply && !prefix && isHostileReply(fullMessage, badWordCheck);
+    const individualMatch = badWordCheck.matched && badWordCheck.config.active;
+    if ((hostileReply || individualMatch) && !(await isAdmin({ remoteJid, userLid, socket }))) {
+      if (hostileReply) {
         const authors = trackReply({
           group: remoteJid,
           sender: userLid,
@@ -383,7 +380,7 @@ export async function dynamicCommand(paramsHandler, startProcess) {
           return;
         }
       }
-      if (badWordCheck.matched) {
+      if (individualMatch) {
         try {
           await socket.sendMessage(remoteJid, {
             delete: {

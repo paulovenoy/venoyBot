@@ -53,22 +53,24 @@ Abra `/menu` no WhatsApp ou consulte `/ajuda <comando>` para ver como usar cada 
 
 ## Moderação
 
-Um administrador pode configurar o filtro em cada grupo. Para remover membros, o bot também precisa ser administrador.
+O filtro de figurinhas sexuais e a detecção de discussões ficam **sempre ativos** nos grupos em que o bot está funcionando. Para apagar mensagens e remover membros, o bot precisa ser administrador.
 
 | Comando | Efeito |
 |:--|:--|
-| `/antipalavrao discussao on` | Ativa o filtro e a remoção por ofensas recíprocas. |
+| `/antipalavrao discussao` | Consulta a regra permanente de ofensas recíprocas. |
 | `/antipalavrao add expressão 1, expressão 2` | Ensina palavras ou frases ao filtro deste grupo. |
 | `/antipalavrao del expressão 1` | Esquece uma expressão cadastrada. |
 | `/antipalavrao acao delete` | Define a ação para um termo cadastrado. Também aceita `warn`, `mute` e `remove`. |
 | `/antipalavrao lista` | Mostra as expressões do grupo e as regras ativas. |
-| `/antipalavrao discussao off` | Desliga a remoção por discussão. Para desligar todo o filtro, use `/antipalavrao off`. |
+| `/antipalavrao on` ou `off` | Configura a ação por mensagem isolada. Ela começa ligada, com exclusão e aviso como ação padrão. |
 
-O modo discussão reconhece provocações em português informal. Se duas pessoas usam **Responder** e cada uma envia uma ofensa à outra em até três minutos, o bot tenta remover as duas. Ele avalia o texto escrito por cada autor e confere os cargos antes da remoção. A regra individual de palavras cadastradas continua valendo, inclusive na primeira mensagem.
+Se duas pessoas usam **Responder** e cada uma envia uma ofensa à outra em até três minutos, o bot tenta remover as duas. Ele avalia o texto escrito por cada autor e confere os cargos antes da remoção.
+
+O dicionário acompanha o bot e funciona offline. Inclui gírias do grupo como `fdp`, `gozou`, `mijou` e `peito`. A comparação usa palavras inteiras: `respeito` passa pelo filtro. Termos ambíguos da lista externa podem exigir uma expressão dirigida, como `seu burro`. [Lista portuguesa do cuss](./src/data/cuss/pt.js) · [Fonte original](https://github.com/words/cuss/blob/6bab3fef250481e34ba55bc400fac5c6d25f1429/pt.js) · [Licença MIT](./src/data/cuss/LICENSE) · [Regras e gírias adicionais](./src/services/profanity.js)
 
 ### Figurinhas com teor sexual
 
-Use `/anti-sticker sexual on` para analisar as figurinhas recebidas no grupo e `/anti-sticker sexual off` para desligar. O bot roda o modelo NSFWJS localmente e examina até três quadros de cada animação. Quando a classificação ultrapassa o limite de confiança, tenta apagar a figurinha e remover o autor. Depois de confirmar a remoção, envia “Hahah, aqui não, tenta em outro grupo, palhaço <3”.
+O bot roda o modelo NSFWJS localmente ao receber uma figurinha e examina até três quadros de cada animação. Quando a classificação ultrapassa o limite de confiança, tenta apagar a figurinha e remover o autor. Depois de confirmar a remoção, envia “Hahah, aqui não, tenta em outro grupo, palhaço <3”.
 
 O classificador pode errar ou deixar conteúdo passar entre os quadros analisados. Se a análise falhar, a mensagem segue o fluxo normal do grupo. O comando `/anti-sticker 1` continua disponível para bloquear todas as figurinhas.
 

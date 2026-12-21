@@ -20,7 +20,7 @@ export default {
   name: "antipalavrao",
   description: "Ativa/desativa filtro de palavrões no grupo e gerencia a lista exclusiva do grupo.",
   commands: ["antipalavrao", "badwords", "antipalavra", "palavroes"],
-  usage: `${PREFIX}antipalavrao on/off | discussao on/off | add <expressão> | del <expressão> | acao <delete|warn|mute|remove> | lista`,
+  usage: `${PREFIX}antipalavrao on/off | discussao | add <expressão> | del <expressão> | acao <delete|warn|mute|remove> | lista`,
   handle: async ({ remoteJid, fullArgs, sendReply, sendSuccessReact }) => {
     try { if (typeof sendSuccessReact === "function") await sendSuccessReact(); } catch {}
     if (!remoteJid || !remoteJid.endsWith("@g.us")) {
@@ -31,15 +31,8 @@ export default {
     const raw = (fullArgs || "").trim();
     const input = raw.toLowerCase();
 
-    if (/^discuss[ãa]o (on|off)$/.test(input)) {
-      const enabled = input.endsWith("on");
-      setGroupBadWords(remoteJid, {
-        discussions: enabled,
-        ...(enabled && { active: true }),
-      });
-      await sendReply(enabled
-        ? "Filtro ativo. Ofensas em respostas recíprocas em até 3 minutos podem remover os dois autores."
-        : "Remoção por discussão desativada.");
+    if (/^discuss[ãa]o(?: (?:on|off))?$/.test(input)) {
+      await sendReply("A remoção por ofensas recíprocas está sempre ativa.");
       return;
     }
 
@@ -50,7 +43,7 @@ export default {
     }
     if (input === "off" || input === "desativar") {
       deactivateBadWordsGroup(remoteJid);
-      await sendReply("❌ Filtro de palavrões *desativado* neste grupo.");
+      await sendReply("❌ Ação por mensagem isolada desativada. A moderação de discussões continua ativa.");
       return;
     }
     if (input.startsWith("add ")) {
@@ -111,7 +104,7 @@ export default {
       `• Palavras exclusivas: *${cfg.words.length}*\n\n` +
       `Comandos:\n` +
       `• \`${PREFIX}antipalavrao on\` / \`off\`\n` +
-      `• \`${PREFIX}antipalavrao discussao on|off\`\n` +
+      `• \`${PREFIX}antipalavrao discussao\`\n` +
       `• \`${PREFIX}antipalavrao add p1, p2\`\n` +
       `• \`${PREFIX}antipalavrao del p1\`\n` +
       `• \`${PREFIX}antipalavrao acao delete|warn|mute|remove\`\n` +

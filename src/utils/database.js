@@ -1,3 +1,4 @@
+import { defaultTerms, findProfanity } from "../services/profanity.js";
 /**
  * Funções úteis para trabalhar
  * com dados.
@@ -715,16 +716,9 @@ export function purgeGroupData(groupId) {
 
 // === Bad Words Filter (Global + Por Grupo) ===
 const BAD_WORDS_FILE = 'bad-words';
-const BAD_WORDS_GROUPS_FILE = 'bad-words-groups';
 const BAD_WORDS_CONFIG_FILE = 'bad-words-config';
 
-export const DEFAULT_PTBR_BAD_WORDS = [
-  'porra', 'caralho', 'puta', 'putaria', 'fdp', 'filho da puta',
-  'arrombado', 'desgraçado', 'desgracado', 'cuzao', 'cuzão',
-  'viado', 'otario', 'otário', 'babaca', 'idiota', 'imbecil',
-  'piranha', 'vagabunda', 'vagabundo', 'merda', 'bosta',
-  'buceta', 'xereca', 'pau no cu', 'vsf', 'tnc', 'krl'
-];
+export const DEFAULT_PTBR_BAD_WORDS = defaultTerms;
 
 function normalizeWordList(words) {
   const raw = Array.isArray(words)
@@ -742,13 +736,6 @@ function normalizeWordList(words) {
   return result;
 }
 
-function normalizeForMatch(str) {
-  return String(str || '')
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '');
-}
-
 export function getBadWords() {
   return readJSON(BAD_WORDS_FILE, []);
 }
@@ -760,19 +747,15 @@ export function setBadWords(words) {
 }
 
 export function activateBadWordsGroup(groupId) {
-  const list = readJSON(BAD_WORDS_GROUPS_FILE, []);
-  if (!list.includes(groupId)) { list.push(groupId); writeJSON(BAD_WORDS_GROUPS_FILE, list, []); }
+  return setGroupBadWords(groupId, { active: true });
 }
 
 export function deactivateBadWordsGroup(groupId) {
-  const list = readJSON(BAD_WORDS_GROUPS_FILE, []);
-  const idx = list.indexOf(groupId);
-  if (idx !== -1) { list.splice(idx, 1); writeJSON(BAD_WORDS_GROUPS_FILE, list, []); }
+  return setGroupBadWords(groupId, { active: false });
 }
 
 export function isActiveBadWordsGroup(groupId) {
-  const list = readJSON(BAD_WORDS_GROUPS_FILE, []);
-  return list.includes(groupId);
+  return readJSON(BAD_WORDS_CONFIG_FILE, {})[groupId]?.active !== false;
 }
 
 export function getGroupBadWords(groupId) {
@@ -785,10 +768,10 @@ export function getGroupBadWords(groupId) {
   const useGlobal = entry.useGlobal !== undefined ? Boolean(entry.useGlobal) : words.length === 0;
   return {
     groupId,
-    active: isActiveBadWordsGroup(groupId),
+    active: entry.active !== false,
     words,
     globalWords,
-    discussions: entry.discussions === true,
+    discussions: true,
     useGlobal,
     action,
     customMessage: typeof entry.customMessage === 'string' ? entry.customMessage : '',
@@ -819,7 +802,7 @@ export function setGroupBadWords(groupId, payload = {}) {
 
   configs[groupId] = {
     words: nextWords,
-    discussions: payload.discussions ?? current.discussions ?? false,
+    active: payload.active ?? current.active ?? true,
     action: nextAction,
     useGlobal: nextUseGlobal,
     customMessage: nextCustomMessage,
@@ -827,9 +810,6 @@ export function setGroupBadWords(groupId, payload = {}) {
   };
 
   writeJSON(BAD_WORDS_CONFIG_FILE, configs, {});
-
-  if (payload.active === true) activateBadWordsGroup(groupId);
-  else if (payload.active === false) deactivateBadWordsGroup(groupId);
 
   return getGroupBadWords(groupId);
 }
@@ -849,33 +829,12 @@ export function removeGroupBadWord(groupId, word) {
 }
 
 export function containsBadWord(text) {
-  const words = getBadWords();
-  const lower = normalizeForMatch(text);
-  return words.some((w) => lower.includes(normalizeForMatch(w)));
+  return Boolean(findProfanity(text, getBadWords()));
 }
 
 export function containsBadWordForGroup(groupId, text) {
-  const cfg = getGroupBadWords(groupId);
-  const pool = cfg.useGlobal
-    ? normalizeWordList([...cfg.words, ...cfg.globalWords])
-    : cfg.words;
-  if (!pool.length) return { matched: false, word: null, config: cfg };
-
-  const normalizedText = normalizeForMatch(text);
-  for (const w of pool) {
-    const nw = normalizeForMatch(w);
-    if (!nw) continue;
-    // Para palavras curtas (<= 3 chars, ex: "cu", "fdp", "vsf"), exige fronteira de palavra para evitar falsos positivos
-    if (nw.length <= 3 && !nw.includes(' ')) {
-      const escaped = nw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const re = new RegExp(`(^|[^a-z0-9])${escaped}($|[^a-z0-9])`, 'i');
-      if (re.test(normalizedText)) {
-        return { matched: true, word: w, config: cfg };
-      }
-    } else if (normalizedText.includes(nw)) {
-      return { matched: true, word: w, config: cfg };
-    }
-  }
-  return { matched: false, word: null, config: cfg };
+  const config = getGroupBadWords(groupId);
+  const extra = config.useGlobal ? [...config.words, ...config.globalWords] : config.words;
+  const word = findProfanity(text, extra);
+  return { matched: Boolean(word), word, config };
 }
-

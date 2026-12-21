@@ -10,7 +10,7 @@ export default {
   description:
     "Ativa/desativa o recurso de anti-sticker no grupo, apagando a figurinha se estiver ativo.",
   commands: ["anti-sticker", "anti-figu", "anti-figurinha", "anti-figurinhas"],
-  usage: `${PREFIX}anti-sticker 1|0 ou ${PREFIX}anti-sticker sexual on|off`,
+  usage: `${PREFIX}anti-sticker 1|0 ou ${PREFIX}anti-sticker sexual`,
   /**
    * @param {CommandHandleProps} props
    */
@@ -18,13 +18,9 @@ export default {
     if (!isGroup) {
       throw new WarningError("Este comando só deve ser usado em grupos!");
     }
-    const [filter, mode] = args.join(" ").toLowerCase().split(/\s+/);
+    const [filter] = args.join(" ").toLowerCase().split(/\s+/);
     if (filter === "sexual") {
-      if (!["on", "off"].includes(mode)) {
-        throw new InvalidParameterError(`Use ${PREFIX}anti-sticker sexual on ou off.`);
-      }
-      updateIsActiveGroupRestriction(remoteJid, "sexual-sticker", mode === "on");
-      await sendSuccessReply(`Filtro de figurinhas sexuais ${mode === "on" ? "ativado" : "desativado"}.`);
+      await sendSuccessReply("O filtro de figurinhas sexuais está sempre ativo.");
       return;
     }
     if (!args.length) {
