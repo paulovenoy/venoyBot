@@ -62,6 +62,7 @@ import {
   isActiveAutoResponderGroup,
   isActiveAutoStickerGroup,
   isActiveGroup,
+  isGroupExplicitlyDisabled,
   isActiveOnlyAdmins,
   isBlockStickersGroup,
   isBotChatActive,
@@ -80,6 +81,92 @@ import {
 } from "../services/command-queue.js";
 import { handleGroupFundraiser, isGroupFundraiserCommand } from "../services/group-fundraiser.js";
 import { getBotBootTimestamp } from "../middlewares/onMesssagesUpsert.js";
+
+async function moderateGroupLanguage({ remoteJid, userLid, webMessage, fullMessage, socket, sendReply, isReply, replyLid, prefix }, msgTimestamp) {
+  if (!fullMessage || !userLid || userLid === remoteJid || userLid === BOT_LID) return false;
+  const badWordCheck = containsBadWordForGroup(remoteJid, fullMessage);
+  const hostileReply = isReply && !prefix && isHostileReply(fullMessage, badWordCheck);
+  const individualMatch = badWordCheck.matched && badWordCheck.config.active;
+  if ((hostileReply || individualMatch) && !(await isAdmin({ remoteJid, userLid, socket }))) {
+    if (hostileReply) {
+      const authors = trackReply({
+        group: remoteJid,
+        sender: userLid,
+        target: replyLid,
+        timestamp: msgTimestamp > 1e11 ? msgTimestamp / 1000 : msgTimestamp,
+        revision: badWordCheck.config.updatedAt,
+      });
+      if (authors) {
+        let removed = 0;
+        try {
+          removed = await removeModeratedMembers(socket, remoteJid, authors, isBotOwner);
+        } catch (error) {
+          warningLog(`Falha ao moderar discussão: ${error.message}`);
+        }
+        await sendReply(removed
+          ? `Discussão com ofensas recíprocas. Remoções confirmadas: ${removed}.`
+          : "Discussão com ofensas recíprocas. Nenhuma remoção confirmada. Verifique as permissões do bot.");
+        return true;
+      }
+    }
+    if (individualMatch) {
+      let deleteFailed = false;
+      try {
+        await socket.sendMessage(remoteJid, {
+          delete: {
+            remoteJid,
+            fromMe: false,
+            id: webMessage.key.id,
+            participant: webMessage.key.participant,
+          },
+        });
+      } catch (error) {
+        deleteFailed = true;
+        warningLog(`Falha ao apagar mensagem com palavrão: ${error.message}`);
+      }
+
+      const action = badWordCheck.config?.action || "delete";
+      const customMsg = badWordCheck.config?.customMessage;
+
+      if (action === "remove") {
+        try {
+          await socket.groupParticipantsUpdate(remoteJid, [userLid], "remove");
+          await sendReply(customMsg || "🤬 *Palavrão proibido detectado!* O membro foi removido conforme as regras do grupo.");
+        } catch {
+          await sendReply(customMsg || "🤬 *Palavrão proibido detectado!* Mensagem apagada (preciso ser admin para remover).");
+        }
+      } else if (action === "mute") {
+        try {
+          muteMember(remoteJid, userLid.replace(/:[0-9][0-9]|:[0-9]/g, ""));
+          await sendReply(customMsg || "🤬 *Palavrão proibido detectado!* Membro silenciado automaticamente no grupo.");
+        } catch {
+          await sendReply(customMsg || "🤬 *Palavrão proibido detectado!* Mensagem apagada.");
+        }
+      } else if (action === "warn") {
+        const cleanLid = userLid.replace(/:[0-9][0-9]|:[0-9]/g, "");
+        const count = addWarn(remoteJid, cleanLid, `Palavrão proibido (${badWordCheck.word})`);
+        const limit = getWarnLimit(remoteJid);
+        if (count >= limit) {
+          try {
+            await socket.groupParticipantsUpdate(remoteJid, [userLid], "remove");
+            await sendReply(`🤬 *Palavrão proibido!* Advertência ${count}/${limit} — limite atingido, membro removido.`);
+          } catch {
+            await sendReply(`🤬 *Palavrão proibido!* Advertência ${count}/${limit} atingida (preciso ser admin para remover).`);
+          }
+        } else {
+          await sendReply(customMsg || `🤬 *Palavrão proibido detectado!* Mensagem apagada. Advertência: *${count}/${limit}*.`);
+        }
+      } else {
+        await sendReply(deleteFailed
+          ? "🤬 *Palavrão proibido detectado!* Falha ao apagar a mensagem. Confira se o bot é administrador."
+          : customMsg || "🤬 *Palavrão proibido detectado!* Sua mensagem foi removida pelas regras do grupo.");
+      }
+
+      return true;
+    }
+  }
+  return false;
+}
 
 /**
  * @param {CommandHandleProps} paramsHandler
@@ -134,7 +221,16 @@ export async function dynamicCommand(paramsHandler, startProcess) {
     await handleGroupFundraiser(paramsHandler);
     return;
   }
-  if (isGroupChat && !hasGroupAccess(remoteJid)) {
+  const isOwner =
+    fromMe ||
+    isBotOwner({ userLid, userAlt, userPhone, fromMe }) ||
+    isBotOwner({ userLid: remoteJid });
+
+  const hasAccess = !isGroupChat || hasGroupAccess(remoteJid);
+  const activeGroup = isGroupChat && isActiveGroup(remoteJid);
+  if (isGroupChat && !isOwner && (!hasAccess || !activeGroup)
+      && !isGroupExplicitlyDisabled(remoteJid) && await moderateGroupLanguage(paramsHandler, msgTimestamp)) return;
+  if (!hasAccess) {
     if (commandName === "som" && verifyPrefix(prefix, remoteJid)) {
       await sendReply(STICKER_RESTRICTED_MESSAGE);
     }
@@ -155,11 +251,6 @@ export async function dynamicCommand(paramsHandler, startProcess) {
     }
     return;
   }
-  const isOwner =
-    fromMe ||
-    isBotOwner({ userLid, userAlt, userPhone, fromMe }) ||
-    isBotOwner({ userLid: remoteJid });
-
   // 🔒 Controle de Acesso no Privado (PV):
   // Comandos no privado exigem VIP ou acesso de dono.
   // Se quem não for VIP tentar usar um comando, demonstra a tabela de planos VIP.
@@ -265,7 +356,6 @@ export async function dynamicCommand(paramsHandler, startProcess) {
     }
   }
 
-  const activeGroup = isActiveGroup(remoteJid);
 
   const sticker = getContent(webMessage, "sticker", { includeQuoted: false });
   if (sticker && isGroupChat && activeGroup && !isOwner && userLid && userLid !== BOT_LID
@@ -345,94 +435,7 @@ export async function dynamicCommand(paramsHandler, startProcess) {
     }
   }
 
-  // 🤬 Filtro de Palavrões Proibidos por Grupo
-  if (
-    isGroupChat &&
-    activeGroup &&
-    !fromMe &&
-    !isOwner &&
-    userLid &&
-    userLid !== BOT_LID &&
-    fullMessage
-  ) {
-    const badWordCheck = containsBadWordForGroup(remoteJid, fullMessage);
-    const hostileReply = paramsHandler.isReply && !prefix && isHostileReply(fullMessage, badWordCheck);
-    const individualMatch = badWordCheck.matched && badWordCheck.config.active;
-    if ((hostileReply || individualMatch) && !(await isAdmin({ remoteJid, userLid, socket }))) {
-      if (hostileReply) {
-        const authors = trackReply({
-          group: remoteJid,
-          sender: userLid,
-          target: paramsHandler.replyLid,
-          timestamp: msgTimestamp > 1e11 ? msgTimestamp / 1000 : msgTimestamp,
-          revision: badWordCheck.config.updatedAt,
-        });
-        if (authors) {
-          let removed = 0;
-          try {
-            removed = await removeModeratedMembers(socket, remoteJid, authors, isBotOwner);
-          } catch (error) {
-            warningLog(`Falha ao moderar discussão: ${error.message}`);
-          }
-          await sendReply(removed
-            ? `Discussão com ofensas recíprocas. Remoções confirmadas: ${removed}.`
-            : "Discussão com ofensas recíprocas. Nenhuma remoção confirmada. Verifique as permissões do bot.");
-          return;
-        }
-      }
-      if (individualMatch) {
-        try {
-          await socket.sendMessage(remoteJid, {
-            delete: {
-              remoteJid,
-              fromMe: false,
-              id: webMessage.key.id,
-              participant: webMessage.key.participant,
-            },
-          });
-        } catch (error) {
-          warningLog(`Falha ao apagar mensagem com palavrão: ${error.message}`);
-        }
-
-        const action = badWordCheck.config?.action || "delete";
-        const customMsg = badWordCheck.config?.customMessage;
-
-        if (action === "remove") {
-          try {
-            await socket.groupParticipantsUpdate(remoteJid, [userLid], "remove");
-            await sendReply(customMsg || "🤬 *Palavrão proibido detectado!* O membro foi removido conforme as regras do grupo.");
-          } catch {
-            await sendReply(customMsg || "🤬 *Palavrão proibido detectado!* Mensagem apagada (preciso ser admin para remover).");
-          }
-        } else if (action === "mute") {
-          try {
-            muteMember(remoteJid, userLid.replace(/:[0-9][0-9]|:[0-9]/g, ""));
-            await sendReply(customMsg || "🤬 *Palavrão proibido detectado!* Membro silenciado automaticamente no grupo.");
-          } catch {
-            await sendReply(customMsg || "🤬 *Palavrão proibido detectado!* Mensagem apagada.");
-          }
-        } else if (action === "warn") {
-          const cleanLid = userLid.replace(/:[0-9][0-9]|:[0-9]/g, "");
-          const count = addWarn(remoteJid, cleanLid, `Palavrão proibido (${badWordCheck.word})`);
-          const limit = getWarnLimit(remoteJid);
-          if (count >= limit) {
-            try {
-              await socket.groupParticipantsUpdate(remoteJid, [userLid], "remove");
-              await sendReply(`🤬 *Palavrão proibido!* Advertência ${count}/${limit} — limite atingido, membro removido.`);
-            } catch {
-              await sendReply(`🤬 *Palavrão proibido!* Advertência ${count}/${limit} atingida (preciso ser admin para remover).`);
-            }
-          } else {
-            await sendReply(customMsg || `🤬 *Palavrão proibido detectado!* Mensagem apagada. Advertência: *${count}/${limit}*.`);
-          }
-        } else {
-          await sendReply(customMsg || "🤬 *Palavrão proibido detectado!* Sua mensagem foi removida pelas regras do grupo.");
-        }
-
-        return;
-      }
-    }
-  }
+  if (activeGroup && !isOwner && await moderateGroupLanguage(paramsHandler, msgTimestamp)) return;
 
   // Verifica se o usuário possui configuração pendente de grupo VIP (Plano R$ 11,99) e enviou o link do grupo
   const pendingGroupSetup = getPendingGroupSetupForUser(userLid);

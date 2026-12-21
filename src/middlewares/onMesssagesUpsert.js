@@ -131,7 +131,7 @@ export async function onMessagesUpsert({ socket, messages, startProcess }) {
         if (webMessage.message) trackKnownChat({ remoteJid });
         if (remoteJid?.endsWith("@g.us") && webMessage.message) {
           const commonFunctions = loadCommonFunctions({ socket, webMessage });
-          if (commonFunctions?.commandName === "on") {
+          if (commonFunctions && (commonFunctions.commandName === "on" || !commonFunctions.prefix)) {
             await dynamicCommand(commonFunctions, startProcess);
           }
         }

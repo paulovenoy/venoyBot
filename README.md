@@ -97,6 +97,8 @@ O filtro de figurinhas sexuais e a detecção de discussões ficam **sempre ativ
 
 **Mensagem isolada.** Com a ação padrão, o bot tenta apagar a mensagem e envia um aviso. Para aplicar advertências no grupo, use `/antipalavrao acao warn`. Ao atingir o limite de advertências, o bot tenta remover o membro.
 
+A moderação de texto funciona também em grupos sem VIP ou com a liberação temporária vencida. Grupos desligados explicitamente e mensagens do próprio bot, do dono ou de administradores ficam de fora.
+
 **Discussão.** Se duas pessoas usam **Responder** e cada uma envia uma ofensa à outra em até três minutos, o bot tenta remover as duas. Ele avalia o texto escrito por cada autor e confere os cargos antes da remoção. Uma pessoa que apenas recebeu uma provocação não entra na contagem.
 
 O dicionário acompanha o bot e funciona offline. Inclui gírias do grupo como `fdp`, `gozou`, `mijou` e `peito`. A comparação usa palavras inteiras: `respeito` passa pelo filtro. Termos ambíguos da lista externa podem exigir uma expressão dirigida, como `seu burro`. [Lista portuguesa do cuss](./src/data/cuss/pt.js) · [Fonte original](https://github.com/words/cuss/blob/6bab3fef250481e34ba55bc400fac5c6d25f1429/pt.js) · [Licença MIT](./src/data/cuss/LICENSE) · [Regras e gírias adicionais](./src/services/profanity.js)

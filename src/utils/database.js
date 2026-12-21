@@ -158,6 +158,12 @@ export function getBotChatOverrides() {
   return readJSON(CHAT_ACTIVATION_FILE, {});
 }
 
+export function isGroupExplicitlyDisabled(groupId) {
+  const override = getBotChatOverrides()[groupId];
+  if (typeof override === "boolean") return !override;
+  return readJSON(INACTIVE_GROUPS_FILE, []).includes(groupId);
+}
+
 export function getBotContactIds(chatId, alternateId) {
   const id = normalizeBotChatId(chatId);
   if (!id || id.endsWith("@g.us")) return [];
