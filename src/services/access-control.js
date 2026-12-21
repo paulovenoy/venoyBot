@@ -8,7 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { DATABASE_DIR, GROUP_VIP_AMOUNT, NIGHT_MODE_ENABLED, PRIVATE_VIP_AMOUNT, NIGHT_MODE_END_HOUR, NIGHT_MODE_START_HOUR, OWNER_LID, PREFIX } from "../config.js";
 import { isBotOwner } from "../middlewares/index.js";
-import { activateGroup } from "../utils/database.js";
+import { activateGroup, hasTemporaryGroupAccess } from "../utils/database.js";
 import { formatCommand, onlyNumbers } from "../utils/index.js";
 import { errorLog, infoLog, successLog } from "../utils/logger.js";
 import { getDefaultAnnouncementMessage } from "./broadcast.js";
@@ -509,7 +509,7 @@ export function getEffectiveVipLevel({ userLid, userAlt, userPhone, remoteJid } 
   }
   if (remoteJid) {
     if (remoteJid.endsWith("@g.us")) {
-      level = Math.max(level, getVipGroupTierLevel(remoteJid));
+      level = Math.max(level, getVipGroupTierLevel(remoteJid), hasTemporaryGroupAccess(remoteJid) ? 3 : 0);
     } else {
       level = Math.max(level, getVipTierLevel(remoteJid));
     }
@@ -1004,6 +1004,10 @@ export async function getEnrichedVipData(socket = null) {
   }
 
   return { users, groups };
+}
+
+export function hasGroupAccess(groupId) {
+  return isVipGroup(groupId) || hasTemporaryGroupAccess(groupId);
 }
 
 export function isVipGroup(groupId) {
@@ -1632,7 +1636,7 @@ export function isPrivateBotChat(remoteJid) {
 
 export async function checkChatAccess({ remoteJid, userLid, userAlt, userPhone, fromMe, socket }) {
   const isGroup = remoteJid?.endsWith("@g.us");
-  if (isGroup && !isVipGroup(remoteJid)) {
+  if (isGroup && !hasGroupAccess(remoteJid)) {
     return { allowed: false, reason: "group_vip_required", isGroup: true, isVip: false };
   }
   if (!isGroup && !isPrivateBotChat(remoteJid)) {
@@ -1661,5 +1665,5 @@ export async function checkChatAccess({ remoteJid, userLid, userAlt, userPhone, 
   }
 
   const isVip = isVipGroup(remoteJid);
-  return { allowed: isVip, reason: isVip ? "vip_group" : "group_vip_required", isGroup: true, isVip };
+  return { allowed: true, reason: isVip ? "vip_group" : "temporary_group", isGroup: true, isVip };
 }

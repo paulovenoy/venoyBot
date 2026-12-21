@@ -237,3 +237,7 @@ Consulte [LICENSE](./LICENSE) para mais detalhes.
 **🔵 VenoyBot V2** — feito com foco em performance, automação e experiência premium no WhatsApp.
 
 </div>
+
+### Liberação temporária nos grupos
+
+No privado do bot, o dono pode enviar `/liberar-grupos 24h` para liberar os recursos de grupo por 24 horas. O comando aceita minutos (`30m`), horas (`24h`) e dias (`7d`). Um novo prazo conta a partir do envio. Consulte com `/liberar-grupos status` ou encerre com `/liberar-grupos off`. O prazo persiste após reiniciar. Grupos desligados explicitamente pelo painel ou por comando continuam desligados. As conversas privadas seguem os planos habituais.

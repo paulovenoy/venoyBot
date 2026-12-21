@@ -33,7 +33,7 @@ import {
   isPrivateBotChat,
   isNightRestrictionActive,
   isStickerOrMediaCommand,
-  isVipGroup,
+  hasGroupAccess,
   isVipUser,
   resolveAndRegisterGroupInvite,
   sendPrivateVipOfferWithPix,
@@ -133,7 +133,7 @@ export async function dynamicCommand(paramsHandler, startProcess) {
     await handleGroupFundraiser(paramsHandler);
     return;
   }
-  if (isGroupChat && !isVipGroup(remoteJid)) {
+  if (isGroupChat && !hasGroupAccess(remoteJid)) {
     if (commandName === "som" && verifyPrefix(prefix, remoteJid)) {
       await sendReply(STICKER_RESTRICTED_MESSAGE);
     }
@@ -492,7 +492,7 @@ export async function dynamicCommand(paramsHandler, startProcess) {
       remoteJid,
     });
     const nightPrivileged =
-      isOwner || access.isVip || effectiveLevel > 0 || isVipGroup(remoteJid);
+      isOwner || access.isVip || effectiveLevel > 0 || hasGroupAccess(remoteJid);
     const nightAllowed = isNightAllowedCommand(commandName, fullMessage);
 
     if (!nightPrivileged && !nightAllowed) {
@@ -770,7 +770,7 @@ export async function dynamicCommand(paramsHandler, startProcess) {
 
   try {
     await enqueueCommand(remoteJid, async () => {
-      if (!chatIsActive()) return;
+      if (!chatIsActive() || (isGroupChat && !hasGroupAccess(remoteJid))) return;
       if (commandName !== "som" && commandName !== "figsom") {
         infoLog(
           `[CMD] ${remoteJid?.endsWith("@g.us") ? "[GRUPO]" : "[PV]"} De: ${paramsHandler.pushName || userLid} | Comando: ${prefix}${commandName}`

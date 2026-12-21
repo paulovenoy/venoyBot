@@ -11,7 +11,7 @@ import { startAutoAnnouncer } from "./services/auto-announcer.js";
 import { startAutoCleaner } from "./services/auto-cleaner.js";
 import { startGroupBreather } from "./services/group-breather.js";
 import { setPaymentSocket } from "./services/payment-atenaspay.js";
-import { isVipGroup, processPendingVipInvites } from "./services/access-control.js";
+import { hasGroupAccess, processPendingVipInvites } from "./services/access-control.js";
 import { initSubBotsManager } from "./services/sub-bots.js";
 import { badMacHandler } from "./utils/badMacHandler.js";
 import { errorLog } from "./utils/logger.js";
@@ -68,7 +68,7 @@ export function load(socket) {
     safeEventHandler(
       async () => {
         const { id: remoteJid, participants, action } = data;
-        if (!isVipGroup(remoteJid) || !participants?.length) return;
+        if (!hasGroupAccess(remoteJid) || !participants?.length) return;
 
         for (const participant of participants) {
           await onGroupParticipantsUpdate({

@@ -36,6 +36,7 @@ const DB_CACHE_TTL_MS = 5000; // 5 segundos de cache em memória para resposta i
 
 function createIfNotExists(fullPath, formatIfNotExists = []) {
   if (!fs.existsSync(fullPath)) {
+    fs.mkdirSync(databasePath, { recursive: true });
     fs.writeFileSync(fullPath, JSON.stringify(formatIfNotExists));
   }
 }
@@ -180,12 +181,24 @@ export function getBotContactIds(chatId, alternateId) {
   return [...ids];
 }
 
+export function getGroupPassExpiry() {
+  return readJSON("group-pass", {}).expiresAt || 0;
+}
+
+export function setGroupPassExpiry(expiresAt) {
+  writeJSON("group-pass", { expiresAt }, {});
+}
+
+export function hasTemporaryGroupAccess(chatId) {
+  return Boolean(chatId?.endsWith("@g.us")) && Date.now() < getGroupPassExpiry();
+}
+
 export function isBotChatActive(chatId, alternateId) {
   const id = normalizeBotChatId(chatId);
   if (!id) return false;
 
   const overrides = getBotChatOverrides();
-  if (id.endsWith("@g.us")) return overrides[id] === true;
+  if (id.endsWith("@g.us")) return overrides[id] ?? hasTemporaryGroupAccess(id);
 
   return getBotContactIds(id, alternateId).every((contactId) => overrides[contactId] !== false);
 }
@@ -196,8 +209,7 @@ export function setBotChatActive(chatId, active, alternateId) {
 
   const overrides = getBotChatOverrides();
   if (id.endsWith("@g.us")) {
-    if (active) overrides[id] = true;
-    else delete overrides[id];
+    overrides[id] = active;
   } else {
     for (const contactId of getBotContactIds(id, alternateId)) {
       if (active) delete overrides[contactId];

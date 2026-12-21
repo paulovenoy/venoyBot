@@ -412,11 +412,12 @@
     /* GROUPS GRID */
     .groups-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
       gap: 1.25rem;
     }
 
     .group-card {
+      min-width: 0;
       background: var(--card-bg);
       border: 1px solid var(--border);
       border-radius: 14px;
@@ -520,7 +521,7 @@
 
     .branding-inputs {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 0.5rem;
     }
     .mini-input {
@@ -536,7 +537,8 @@
     .mini-input:focus { border-color: var(--primary); }
 
     .group-actions {
-      display: flex;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr));
       gap: 0.5rem;
       margin-top: auto;
     }
@@ -1502,11 +1504,11 @@
         />
 
         <div class="filters">
-          <button class="filter-btn active" onclick="setGroupFilter('all')">Todos (<span id="countAll">0</span>)</button>
-          <button class="filter-btn" onclick="setGroupFilter('official')">💎 Oficiais (<span id="countOfficial">0</span>)</button>
-          <button class="filter-btn" onclick="setGroupFilter('vip')">🏰 VIPs (<span id="countVip">0</span>)</button>
-          <button class="filter-btn" onclick="setGroupFilter('admin')">👑 Sou Admin (<span id="countAdmin">0</span>)</button>
-          <button class="filter-btn" onclick="setGroupFilter('ghost')">⚠️ Fantasmas (<span id="countGhost">0</span>)</button>
+          <button class="filter-btn active" onclick="setGroupFilter('all', this)">Todos (<span id="countAll">0</span>)</button>
+          <button class="filter-btn" onclick="setGroupFilter('official', this)">💎 Oficiais (<span id="countOfficial">0</span>)</button>
+          <button class="filter-btn" onclick="setGroupFilter('vip', this)">🏰 VIPs (<span id="countVip">0</span>)</button>
+          <button class="filter-btn" onclick="setGroupFilter('admin', this)">👑 Sou Admin (<span id="countAdmin">0</span>)</button>
+          <button class="filter-btn" onclick="setGroupFilter('ghost', this)">⚠️ Fantasmas (<span id="countGhost">0</span>)</button>
           <div style="display: flex; gap: 0.5rem; margin-left: auto; flex-wrap: wrap;">
             <button class="btn btn-badwords" onclick="openBadWordsModal()" style="font-size: 0.78rem; padding: 0.4rem 0.75rem;" title="Gerenciar palavrões proibidos por grupo">
               Palavrões por Grupo
@@ -1823,10 +1825,10 @@
             oninput="filterCommands()"
             style="max-width: 280px;"
           />
-          <button class="filter-btn active" onclick="setCmdCategory('all')">Todos (<span id="cmdCountAll">0</span>)</button>
-          <button class="filter-btn" onclick="setCmdCategory('member')">👥 Membros (<span id="cmdCountMember">0</span>)</button>
-          <button class="filter-btn" onclick="setCmdCategory('admin')">🛡️ Admins (<span id="cmdCountAdmin">0</span>)</button>
-          <button class="filter-btn" onclick="setCmdCategory('owner')">👑 Dono (<span id="cmdCountOwner">0</span>)</button>
+          <button class="filter-btn active" onclick="setCmdCategory('all', this)">Todos (<span id="cmdCountAll">0</span>)</button>
+          <button class="filter-btn" onclick="setCmdCategory('member', this)">👥 Membros (<span id="cmdCountMember">0</span>)</button>
+          <button class="filter-btn" onclick="setCmdCategory('admin', this)">🛡️ Admins (<span id="cmdCountAdmin">0</span>)</button>
+          <button class="filter-btn" onclick="setCmdCategory('owner', this)">👑 Dono (<span id="cmdCountOwner">0</span>)</button>
         </div>
       </div>
 
@@ -2510,7 +2512,7 @@
 
     // UI: fecha modais com ESC e clique no overlay
     document.addEventListener("keydown", (e) => {
-      if (e.key !== "Escape") {
+      if (e.key === "Escape") {
         document.querySelectorAll(".modal-overlay.show, .modal.active").forEach((m) => {
           m.classList.remove("show");
           m.classList.remove("active");
@@ -2752,7 +2754,7 @@
         const avatarHtml = `
           <div class="group-avatar">
             <span>${isGhost ? '⚠️' : '👥'}</span>
-            ${!isGhost && g.avatarUrl ? `<img src="${escapeAttr(g.avatarUrl)}" alt="${escapeAttr(g.name)}" loading="lazy" onerror="this.remove()" />` : ''}
+            ${!isGhost && g.avatarUrl ? `<img src="${escapeHtml(g.avatarUrl)}" alt="${escapeHtml(g.name)}" loading="lazy" onerror="this.remove()" />` : ''}
           </div>
         `;
 
@@ -2826,15 +2828,15 @@
             <div>
               <div style="font-size: 0.72rem; color: var(--text-muted); margin-bottom: 0.25rem;">Marca da Figurinha:</div>
               <div class="branding-inputs">
-                <input type="text" class="mini-input" id="pack_${g.id}" value="${escapeAttr(b.pack || '')}" placeholder="Pacote" oninput="updateInMemoryGroupSetting('${g.id}', 'branding.pack', this.value)" />
-                <input type="text" class="mini-input" id="auth_${g.id}" value="${escapeAttr(b.author || '')}" placeholder="Autor" oninput="updateInMemoryGroupSetting('${g.id}', 'branding.author', this.value)" />
+                <input type="text" class="mini-input" id="pack_${g.id}" value="${escapeHtml(b.pack || '')}" placeholder="Pacote" oninput="updateInMemoryGroupSetting('${g.id}', 'branding.pack', this.value)" />
+                <input type="text" class="mini-input" id="auth_${g.id}" value="${escapeHtml(b.author || '')}" placeholder="Autor" oninput="updateInMemoryGroupSetting('${g.id}', 'branding.author', this.value)" />
               </div>
             </div>
 
             <div class="group-actions">
               ${isGhost ? "" : botChatActivationButton(g)}
               ${isGhost ? `
-                <button class="btn btn-danger" onclick="deleteGhostGroup('${g.id}', '${escapeAttr(g.name)}')" style="flex: 1; font-size: 0.75rem; padding: 0.4rem;" title="Limpar dados órfãos deste grupo">
+                <button class="btn btn-danger" onclick="deleteGhostGroup('${g.id}', ${escapeHtml(JSON.stringify(g.name))})" style="flex: 1; font-size: 0.75rem; padding: 0.4rem;" title="Limpar dados órfãos deste grupo">
                   🗑️ Limpar Fantasma
                 </button>
               ` : `
@@ -2847,7 +2849,7 @@
                 <button class="btn btn-secondary" onclick="openSendMessageModal('${g.id}')" style="flex: 1; font-size: 0.75rem; padding: 0.4rem;">
                   Mensagem
                 </button>
-                <button class="btn btn-danger" onclick="leaveGroupAction('${g.id}', '${escapeAttr(g.name)}')" style="font-size: 0.75rem; padding: 0.4rem;" title="Sair do Grupo">
+                <button class="btn btn-danger" onclick="leaveGroupAction('${g.id}', ${escapeHtml(JSON.stringify(g.name))})" style="font-size: 0.75rem; padding: 0.4rem;" title="Sair do Grupo">
                   Sair
                 </button>
               `}
@@ -2912,10 +2914,10 @@
     }
 
     function filterGroups() { renderGroups(); }
-    function setGroupFilter(filter) {
+    function setGroupFilter(filter, button) {
       currentGroupFilter = filter;
-      document.querySelectorAll(".filter-btn").forEach((b) => b.classList.remove("active"));
-      if (event && event.target) event.target.classList.add("active");
+      document.querySelectorAll("#tab-groups .filter-btn").forEach((b) => b.classList.remove("active"));
+      button.classList.add("active");
       renderGroups();
     }
 
@@ -3065,7 +3067,7 @@
           return `
           <tr>
             <td>
-              <div class="user-cell-flex" style="cursor: pointer;" onclick="openUserDetailsModal('${escapeAttr(u.phone || u.id)}')">
+              <div class="user-cell-flex" style="cursor: pointer;" onclick="openUserDetailsModal(${escapeHtml(JSON.stringify(u.phone || u.id))})">
                 <div class="user-avatar-sm">
                   <span>${escapeHtml(initials)}</span>
                   <img src="/api/avatar?jid=${encodeURIComponent(jid)}" alt="" loading="lazy" onerror="this.remove()" />
@@ -3077,10 +3079,10 @@
             <td><span class="badge badge-vip">${escapeHtml(u.tier || "VIP")}</span></td>
             <td style="color: var(--text-dim); font-size: 0.8rem;">${new Date(u.addedAt || Date.now()).toLocaleDateString("pt-BR")}</td>
             <td style="text-align: right; white-space: nowrap;">
-              <button class="btn btn-primary" onclick="openUserDetailsModal('${escapeAttr(u.phone || u.id)}')" style="font-size: 0.72rem; padding: 0.3rem 0.55rem;" title="Editar tudo deste usuário">
+              <button class="btn btn-primary" onclick="openUserDetailsModal(${escapeHtml(JSON.stringify(u.phone || u.id))})" style="font-size: 0.72rem; padding: 0.3rem 0.55rem;" title="Editar tudo deste usuário">
                 👤 Gerenciar
               </button>
-              <button class="btn btn-secondary" onclick="sendVipWelcomeDirect('${u.id}', '${escapeAttr(u.name || '')}')" style="font-size: 0.72rem; padding: 0.3rem 0.5rem;" title="Reenviar Notificação no WhatsApp">
+              <button class="btn btn-secondary" onclick="sendVipWelcomeDirect('${u.id}', ${escapeHtml(JSON.stringify(u.name || ''))})" style="font-size: 0.72rem; padding: 0.3rem 0.5rem;" title="Reenviar Notificação no WhatsApp">
                 📩
               </button>
               <button class="btn btn-danger" onclick="deleteVipUser('${u.id}')" style="font-size: 0.72rem; padding: 0.3rem 0.5rem;">
@@ -3408,7 +3410,7 @@ Convide até *20 amigos* para o nosso grupo oficial e ganhe qualquer plano vital
             ${c.commands && c.commands.length > 1 ? `<div style="font-size: 0.72rem; color: var(--text-dim);">Aliases: ${aliases}</div>` : ''}
             <div class="command-usage">
               <span>${escapeHtml(c.usage || '/' + c.name)}</span>
-              <button class="copy-btn" onclick="copyToClipboard('${escapeAttr(c.usage || '/' + c.name)}')" title="Copiar Sintaxe">📋</button>
+              <button class="copy-btn" onclick="copyToClipboard(${escapeHtml(JSON.stringify(c.usage || '/' + c.name))})" title="Copiar Sintaxe">📋</button>
             </div>
           </div>
         `;
@@ -3416,10 +3418,10 @@ Convide até *20 amigos* para o nosso grupo oficial e ganhe qualquer plano vital
     }
 
     function filterCommands() { renderCommands(); }
-    function setCmdCategory(cat) {
+    function setCmdCategory(cat, button) {
       currentCmdCategory = cat;
       document.querySelectorAll("#tab-commands .filter-btn").forEach((b) => b.classList.remove("active"));
-      event.target.classList.add("active");
+      button.classList.add("active");
       renderCommands();
     }
 
@@ -3607,7 +3609,7 @@ Convide até *20 amigos* para o nosso grupo oficial e ganhe qualquer plano vital
       const medals = ["🥇", "🥈", "🥉"];
       container.innerHTML = filtered.map((u, i) => {
         const pos = i < 3 ? medals[i] : `#${i + 1}`;
-        const badgeList = (u.badges || []).slice(0, 3).map(b => `<span class="badge badge-admin" style="font-size: 0.72rem; padding: 0.15rem 0.4rem; margin-right: 0.2rem; margin-top: 0.2rem; display: inline-block;" title="${escapeAttr(b)}">${escapeHtml(b)}</span>`).join("");
+        const badgeList = (u.badges || []).slice(0, 3).map(b => `<span class="badge badge-admin" style="font-size: 0.72rem; padding: 0.15rem 0.4rem; margin-right: 0.2rem; margin-top: 0.2rem; display: inline-block;" title="${escapeHtml(b)}">${escapeHtml(b)}</span>`).join("");
         const moreBadges = (u.badges || []).length > 3 ? `<span style="font-size: 0.72rem; color: var(--text-dim);">+${u.badges.length - 3}</span>` : "";
 
         const initials = (u.name || "U").trim().slice(0, 2).toUpperCase();
@@ -3617,7 +3619,7 @@ Convide até *20 amigos* para o nosso grupo oficial e ganhe qualquer plano vital
           <tr>
             <td><strong>${pos}</strong></td>
             <td>
-              <div class="user-cell-flex" style="cursor: pointer;" onclick="openUserDetailsModal('${escapeAttr(u.userId)}')">
+              <div class="user-cell-flex" style="cursor: pointer;" onclick="openUserDetailsModal(${escapeHtml(JSON.stringify(u.userId))})">
                 <div class="user-avatar-sm">
                   <span>${escapeHtml(initials)}</span>
                   <img src="/api/avatar?jid=${encodeURIComponent(jid)}" alt="" loading="lazy" onerror="this.remove()" />
@@ -3635,13 +3637,13 @@ Convide até *20 amigos* para o nosso grupo oficial e ganhe qualquer plano vital
               <div style="margin-top: 0.3rem;">${badgeList}${moreBadges}</div>
             </td>
             <td style="text-align: right; white-space: nowrap;">
-              <button class="btn btn-primary" style="padding: 0.3rem 0.65rem; font-size: 0.78rem;" onclick="openUserDetailsModal('${escapeAttr(u.userId)}')" title="Abrir Card Completo do Usuário">
+              <button class="btn btn-primary" style="padding: 0.3rem 0.65rem; font-size: 0.78rem;" onclick="openUserDetailsModal(${escapeHtml(JSON.stringify(u.userId))})" title="Abrir Card Completo do Usuário">
                 👤 Gerenciar
               </button>
-              <button class="btn btn-secondary" style="padding: 0.3rem 0.65rem; font-size: 0.78rem;" onclick="openAdjustModal('${escapeAttr(u.userId)}')" title="Ajuste Rápido de Saldo">
+              <button class="btn btn-secondary" style="padding: 0.3rem 0.65rem; font-size: 0.78rem;" onclick="openAdjustModal(${escapeHtml(JSON.stringify(u.userId))})" title="Ajuste Rápido de Saldo">
                 ⚡ Saldo
               </button>
-              <button class="btn btn-danger" style="padding: 0.3rem 0.65rem; font-size: 0.78rem;" onclick="deleteUserEconomyAction('${escapeAttr(u.userId)}', '${escapeAttr(u.name)}')" title="Excluir Usuário da Economia">
+              <button class="btn btn-danger" style="padding: 0.3rem 0.65rem; font-size: 0.78rem;" onclick="deleteUserEconomyAction(${escapeHtml(JSON.stringify(u.userId))}, ${escapeHtml(JSON.stringify(u.name))})" title="Excluir Usuário da Economia">
                 🗑️
               </button>
             </td>
@@ -3885,7 +3887,7 @@ Convide até *20 amigos* para o nosso grupo oficial e ganhe qualquer plano vital
       const b = p.branding || { pack: "ig: @paulovenoy", author: "venoystudio.online" };
 
       const avatarBox = document.getElementById("gdAvatarBox");
-      avatarBox.innerHTML = `<span>👥</span>${g.avatarUrl ? `<img src="${escapeAttr(g.avatarUrl)}" alt="" onerror="this.remove()" />` : ""}`;
+      avatarBox.innerHTML = `<span>👥</span>${g.avatarUrl ? `<img src="${escapeHtml(g.avatarUrl)}" alt="" onerror="this.remove()" />` : ""}`;
       document.getElementById("gdTitle").innerText = g.name || "Grupo";
       document.getElementById("gdSubtitle").innerText = `${g.id} • ${g.size || 0} membros`;
       document.getElementById("gdBadges").innerHTML = `
@@ -3982,7 +3984,7 @@ Convide até *20 amigos* para o nosso grupo oficial e ganhe qualquer plano vital
         const u = data.user;
         currentUdJid = u.jid || currentUdJid;
         const initials = (u.name || "U").trim().slice(0, 2).toUpperCase();
-        document.getElementById("udAvatarBox").innerHTML = `<span>${escapeHtml(initials)}</span><img src="${escapeAttr(u.avatarUrl)}" alt="" onerror="this.remove()" />`;
+        document.getElementById("udAvatarBox").innerHTML = `<span>${escapeHtml(initials)}</span><img src="${escapeHtml(u.avatarUrl)}" alt="" onerror="this.remove()" />`;
         document.getElementById("udTitle").innerText = u.name || u.id;
         document.getElementById("udSubtitle").innerText = `+${u.id} • ${u.isVip ? "👑 VIP" : "Membro Comum"}`;
         document.getElementById("udName").value = u.name || "";
@@ -4084,7 +4086,7 @@ Convide até *20 amigos* para o nosso grupo oficial e ganhe qualquer plano vital
       }
 
       select.innerHTML = activeGroups
-        .map((g) => `<option value="${escapeAttr(g.id)}">${escapeHtml(g.name || g.id)} (${g.size || 0} membros)</option>`)
+        .map((g) => `<option value="${escapeHtml(g.id)}">${escapeHtml(g.name || g.id)} (${g.size || 0} membros)</option>`)
         .join("");
 
       const targetId = groupId && activeGroups.some((g) => g.id === groupId)
@@ -4252,11 +4254,6 @@ Convide até *20 amigos* para o nosso grupo oficial e ganhe qualquer plano vital
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#039;");
-    }
-
-    function escapeAttr(str) {
-      if (!str) return "";
-      return String(str).replace(/'/g, "\\'").replace(/"/g, "&quot;");
     }
 
     // INICIALIZAÇÃO E AUTO-REFRESH

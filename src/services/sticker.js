@@ -18,7 +18,7 @@ import { getGroupBranding } from "../utils/database.js";
 import { getContent, getRandomName, getRandomNumber, onlyNumbers } from "../utils/index.js";
 import { checkMediaDuplicate, getMediaFingerprint } from "./media-dedup.js";
 import { isBotOwner } from "../middlewares/index.js";
-import { isVipGroup, isVipUser } from "./access-control.js";
+import { hasGroupAccess, isVipUser } from "./access-control.js";
 import {
   getStickerLimitMessage,
   registerStickerAttempt,
@@ -399,7 +399,7 @@ export async function createSticker(paramsHandler) {
 
   // 👑 VIP / dono / admin não têm limite de figurinhas simultâneas
   const vipStickerAccess =
-    isOwner || isVipGroup(remoteJid) ||
+    isOwner || hasGroupAccess(remoteJid) ||
     isVipUser(userLid, userAlt || userPhone) ||
     isVipUser(userPhone) ||
     isVipUser(remoteJid);

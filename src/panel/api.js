@@ -243,6 +243,7 @@ export async function handleApiRequest(req, res, url) {
     // 1. Status Geral do Bot
     if (pathname === "/api/status" && method === "GET") {
       const stats = getUptimeStats();
+      const { heapUsed, heapTotal } = process.memoryUsage();
       const socket = getActiveSocket();
       const isConnected = !!socket?.user?.id;
       const botPhone = socket?.user?.id ? socket.user.id.split(":")[0].split("@")[0] : null;
@@ -261,13 +262,13 @@ export async function handleApiRequest(req, res, url) {
           },
           uptime: {
             formatted: stats.formatted,
-            seconds: Math.floor(stats.uptimeMs / 1000),
+            seconds: Math.floor(stats.rawMs / 1000),
             startedAt: stats.startTime,
           },
           memory: {
-            usedMB: parseFloat(stats.heapMB) || 0,
-            totalMB: parseFloat(stats.ramMB) || 0,
-            percentage: 0,
+            usedMB: Math.round(heapUsed / 1048576),
+            totalMB: Math.round(heapTotal / 1048576),
+            percentage: Math.round(100 * heapUsed / heapTotal),
           },
           vips: {
             totalUsers: getVipUsers().length,
