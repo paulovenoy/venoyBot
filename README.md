@@ -2,13 +2,9 @@
 
 <img src="./assets/images/venoy-bot.png" alt="VenoyBot · Venoy Studio" width="760" />
 
-# 💙 VenoyBot
+# VenoyBot
 
-**Crie figurinhas com som, modere conversas e gerencie seus grupos de WhatsApp pelo painel web.**
-
-[![Node.js](https://img.shields.io/badge/Node.js-22.8%2B-3485FF?style=for-the-badge&logo=node.js&logoColor=white&labelColor=090F20)](https://nodejs.org/)
-[![Baileys](https://img.shields.io/badge/Baileys-v7-0066FF?style=for-the-badge&logo=whatsapp&logoColor=white&labelColor=090F20)](https://github.com/WhiskeySockets/Baileys)
-[![Licença ISC](https://img.shields.io/badge/Licença-ISC-334155?style=for-the-badge&labelColor=090F20)](./LICENSE)
+Responda a uma foto com `/s` para criar uma figurinha no WhatsApp. Para um vídeo com áudio, use `/som`.
 
 [Primeiros passos](#primeiros-passos) · [Instalação](#instalação) · [Comandos](#comandos) · [Moderação](#moderação) · [Painel web](#painel-web) · [Manutenção](#manutenção)
 
@@ -16,7 +12,7 @@
 
 ## Primeiros passos
 
-O VenoyBot conecta uma conta do WhatsApp pelo Baileys. Os membros usam comandos na conversa, os admins definem as regras de cada grupo e o dono acompanha a instalação pelo navegador.
+O bot se conecta pelo Baileys. Cada grupo tem suas próprias regras de moderação. Depois de parear a conta, abra o [painel web](#painel-web) para acompanhar os grupos.
 
 | Para começar | No WhatsApp |
 |:--|:--|
