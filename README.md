@@ -2,13 +2,31 @@
 
 <img src="./assets/images/venoy-bot.png" alt="VenoyBot · Venoy Studio" width="760" />
 
-# VenoyBot
+# venoyBot
+
+**Mídia, utilidades e administração de comunidades no WhatsApp.**
+
+![Node.js 22.8+](https://img.shields.io/badge/Node.js%2022.8%2B-4169E1?style=flat-square) ![Baileys](https://img.shields.io/badge/Baileys-111827?style=flat-square) ![FFmpeg](https://img.shields.io/badge/FFmpeg-4169E1?style=flat-square)
 
 Responda a uma foto com `/s` para criar uma figurinha no WhatsApp. Para um vídeo com áudio, use `/som`.
 
 [Primeiros passos](#primeiros-passos) · [Instalação](#instalação) · [Comandos](#comandos) · [Moderação](#moderação) · [Painel web](#painel-web) · [Manutenção](#manutenção)
 
 </div>
+
+---
+
+## Visão geral
+
+O venoyBot reúne criação de figurinhas, utilidades para conversas e ferramentas de moderação por grupo, com painel web para administração de uma instância própria.
+
+| Recurso | Experiência |
+| :--- | :--- |
+| **Mídia** | Criação e conversão de figurinhas e vídeos. |
+| **Comunidades** | Configurações independentes e moderação por grupo. |
+| **Administração** | Painel web e ferramentas de manutenção. |
+
+> Use uma conta autorizada, respeite a privacidade dos participantes e mantenha credenciais e backups fora do repositório.
 
 ## Primeiros passos
 
@@ -148,3 +166,13 @@ Abra `http://localhost:3000` na máquina do bot. Se a porta estiver ocupada, con
 Os dados locais dos grupos ficam em `database/`. A sessão do WhatsApp fica em `assets/auth/baileys/`. Ao migrar de servidor, preserve essas pastas em um backup privado para manter as configurações e o pareamento.
 
 Venoy Studio · [Licença ISC](./LICENSE)
+
+---
+
+<div align="center">
+
+**VENOY STUDIO · PAULO VENOY**
+
+[Perfil](https://github.com/paulovenoy) · [Venoy Studio](https://venoystudio.online/) · [Instagram](https://instagram.com/paulovenoy)
+
+</div>
